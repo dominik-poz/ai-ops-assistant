@@ -1,0 +1,25 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Environment
+.env
+
+# Database
+metrics.db
+*.db
+
+# Logs
+*.log
+
+# React
+dashboard/node_modules/
+dashboard/dist/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
