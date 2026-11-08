@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import "./App.css";
 
 import {
   Chart as ChartJS,
@@ -38,24 +39,6 @@ export default function App() {
 
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
-
-  function getStatusColor(status) {
-
-    if (!status) return "#808080";
-
-    status = status.toLowerCase();
-
-    if (status === "healthy")
-      return "#22c55e";
-
-    if (status === "warning")
-      return "#f59e0b";
-
-    if (status === "critical")
-      return "#ef4444";
-
-    return "#808080";
-  }
 
   async function askAI() {
 
@@ -240,18 +223,6 @@ export default function App() {
     ]
   };
 
-  function cardStyle(color) {
-
-    return {
-      backgroundColor: color,
-      color: "white",
-      borderRadius: "12px",
-      width: "150px",
-      padding: "12px",
-      textAlign: "center"
-    };
-  }
-
   return (
 
     <div
@@ -268,112 +239,54 @@ export default function App() {
           textAlign: "center"
         }}
       >
-        AI Cloud Operations Assistant
+        AI Cloud Operations Assistant by Dom
       </h1>
 
-      <div
-        style={{
-          background:
-            getStatusColor(
-              health?.status
-            ),
-
-          color: "white",
-
-          borderRadius: "20px",
-
-          padding: "25px",
-
-          marginTop: "20px",
-
-          marginBottom: "20px",
-
-          textAlign: "center",
-
-          boxShadow:
-            "0 8px 20px rgba(0,0,0,0.15)"
-        }}
+      <section
+        className="health-card"
+        data-status={health?.status?.toLowerCase() || "loading"}
+        aria-label="Virtual Machine Health"
       >
-
-        <div
-          style={{
-            fontSize: "60px"
-          }}
-        >
-          🖥️
+        <div className="health-card__identity">
+          <span className="health-card__icon" aria-hidden="true">⌘</span>
+          <div>
+            <h2>Virtual Machine Health</h2>
+            <p>Live system status</p>
+          </div>
         </div>
+        <span className="health-status">
+          <span className="health-status__dot" />
+          {(health?.status || "loading").toUpperCase()}
+        </span>
+      </section>
 
-        <div
-          style={{
-            fontSize: "18px"
-          }}
-        >
-          Virtual Machine Health
-        </div>
-
-        <div
-          style={{
-            fontSize: "42px",
-            fontWeight: "bold",
-            marginTop: "10px"
-          }}
-        >
-          {(health?.status || "loading")
-            .toUpperCase()}
-        </div>
-
-        <div
-          style={{
-            marginTop: "15px",
-            display: "flex",
-            justifyContent: "center",
-            gap: "15px",
-            flexWrap: "wrap"
-          }}
-        >
-          <span>CPU {metrics?.cpu || 0}%</span>
-          <span>RAM {metrics?.memory || 0}%</span>
-          <span>LOAD {metrics?.load || 0}</span>
-          <span>DISK {metrics?.disk || 0}%</span>
-        </div>
-
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          gap: "10px",
-          flexWrap: "wrap",
-          justifyContent: "center"
-        }}
-      >
-
-        <div style={cardStyle("#2563eb")}>
-          <h3>CPU</h3>
-          <h2>{metrics?.cpu || 0}%</h2>
-        </div>
-
-        <div style={cardStyle("#16a34a")}>
-          <h3>RAM</h3>
-          <h2>{metrics?.memory || 0}%</h2>
-        </div>
-
-        <div style={cardStyle("#9333ea")}>
-          <h3>LOAD</h3>
-          <h2>{metrics?.load || 0}</h2>
-        </div>
-
-        <div style={cardStyle("#ea580c")}>
-          <h3>DISK</h3>
-          <h2>{metrics?.disk || 0}%</h2>
-        </div>
-
-        <div style={cardStyle("#dc2626")}>
-          <h3>ALERTS</h3>
-          <h2>{anomalies?.anomalies || 0}</h2>
-        </div>
-
-      </div>
+      <section className="metrics-grid" aria-label="System metrics">
+        <article className="metric-card metric-card--cpu">
+          <div className="metric-card__label">CPU</div>
+          <div className="metric-card__value">{metrics?.cpu || 0}<span>%</span></div>
+          <div className="metric-card__caption">Processor usage</div>
+        </article>
+        <article className="metric-card metric-card--ram">
+          <div className="metric-card__label">RAM</div>
+          <div className="metric-card__value">{metrics?.memory || 0}<span>%</span></div>
+          <div className="metric-card__caption">Memory usage</div>
+        </article>
+        <article className="metric-card metric-card--load">
+          <div className="metric-card__label">LOAD</div>
+          <div className="metric-card__value">{metrics?.load || 0}</div>
+          <div className="metric-card__caption">System load</div>
+        </article>
+        <article className="metric-card metric-card--disk">
+          <div className="metric-card__label">DISK</div>
+          <div className="metric-card__value">{metrics?.disk || 0}<span>%</span></div>
+          <div className="metric-card__caption">Storage usage</div>
+        </article>
+        <article className="metric-card metric-card--alerts">
+          <div className="metric-card__label">ALERTS</div>
+          <div className="metric-card__value">{anomalies?.anomalies || 0}</div>
+          <div className="metric-card__caption">Detected anomalies</div>
+        </article>
+      </section>
 
       <div
         style={{

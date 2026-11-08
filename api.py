@@ -1,6 +1,6 @@
 from fastapi import FastAPI
-import sqlite3
 from fastapi.middleware.cors import CORSMiddleware
+import sqlite3
 
 app = FastAPI(
     title="AI Cloud Operations Assistant",
@@ -9,21 +9,109 @@ app = FastAPI(
 )
 
 app.add_middleware(
-	CORSMiddleware,
-	allow_origins=["*"],
-	allow_credentials=True,
-	allow_methods=["*"],
-	allow_headers=["*"],
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 DB_FILE = "metrics.db"
 
+
+# =========================
+# DATABASE HELPERS
+# =========================
 
 def get_connection():
     conn = sqlite3.connect(DB_FILE)
     conn.row_factory = sqlite3.Row
     return conn
 
+
+def get_latest_metric(cursor):
+    cursor.execute("""
+        SELECT *
+        FROM metrics
+        ORDER BY id DESC
+        LIMIT 1
+    """)
+
+    return cursor.fetchone()
+
+
+def get_anomaly_count(cursor, hours=24):
+
+    cursor.execute("""
+        SELECT COUNT(*) AS count
+        FROM anomalies
+        WHERE timestamp >= datetime(
+            'now',
+            ?
+        )
+    """, (f"-{hours} hours",))
+
+    return cursor.fetchone()["count"]
+
+
+def get_statistics(cursor, hours=None):
+
+    if hours is not None and hours <= 0:
+        raise ValueError(
+            "hours must be greater than 0"
+        )
+
+    if hours is None:
+
+        cursor.execute("""
+            SELECT
+                AVG(cpu) AS avg_cpu,
+                MAX(cpu) AS max_cpu,
+
+                AVG(memory) AS avg_memory,
+                MAX(memory) AS max_memory,
+
+                AVG(load) AS avg_load,
+                MAX(load) AS max_load
+
+            FROM metrics
+        """)
+
+    else:
+
+        cursor.execute("""
+            SELECT
+                AVG(cpu) AS avg_cpu,
+                MAX(cpu) AS max_cpu,
+
+                AVG(memory) AS avg_memory,
+                MAX(memory) AS max_memory,
+
+                AVG(load) AS avg_load,
+                MAX(load) AS max_load
+
+            FROM metrics
+            WHERE timestamp >= datetime(
+                'now',
+                ?
+            )
+        """, (f"-{hours} hours",))
+
+    return cursor.fetchone()
+
+def get_total_anomalies(cursor):
+
+    cursor.execute("""
+        SELECT COUNT(*) AS count
+        FROM anomalies
+    """)
+
+    return cursor.fetchone()["count"]
+
+
+# =========================
+# ROOT
+# =========================
 
 @app.get("/")
 def root():
@@ -35,20 +123,17 @@ def root():
     }
 
 
+# =========================
+# METRICS
+# =========================
+
 @app.get("/metrics/latest")
 def latest_metrics():
 
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
-        SELECT *
-        FROM metrics
-        ORDER BY id DESC
-        LIMIT 1
-    """)
-
-    row = cursor.fetchone()
+    row = get_latest_metric(cursor)
 
     conn.close()
 
@@ -80,35 +165,56 @@ def metrics_history(limit: int = 100):
     return [dict(row) for row in rows]
 
 
+@app.get("/metrics/history_by_hours")
+def history_by_hours(hours: int = 24):
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    query = f"""
+    SELECT *
+    FROM metrics
+    WHERE timestamp >= datetime(
+        'now',
+        '-{hours} hours'
+    )
+    ORDER BY timestamp
+    """
+
+    cursor.execute(query)
+
+    rows = cursor.fetchall()
+
+    conn.close()
+
+    return [dict(row) for row in rows]
+
+
+# =========================
+# HEALTH
+# =========================
+
 @app.get("/health")
 def health():
 
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
-        SELECT *
-        FROM metrics
-        ORDER BY id DESC
-        LIMIT 1
-    """)
-
-    metric = cursor.fetchone()
+    metric = get_latest_metric(cursor)
 
     if not metric:
+
         conn.close()
+
         return {
             "status": "unknown",
             "message": "No metrics available"
         }
 
-    cursor.execute("""
-        SELECT COUNT(*) as cnt
-        FROM anomalies
-        WHERE timestamp >= datetime('now', '-1 hour')
-    """)
-
-    anomaly_count = cursor.fetchone()["cnt"]
+    anomaly_count = get_anomaly_count(
+        cursor,
+        hours=1
+    )
 
     conn.close()
 
@@ -128,6 +234,44 @@ def health():
         "timestamp": metric["timestamp"]
     }
 
+
+# =========================
+# OVERVIEW
+# =========================
+
+@app.get("/overview")
+def overview(hours: int = 24):
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    latest = get_latest_metric(cursor)
+
+    anomaly_count = get_anomaly_count(
+        cursor,
+        hours
+    )
+
+    conn.close()
+
+    if not latest:
+        return {
+            "message": "No metrics available"
+        }
+
+    return {
+        "cpu": latest["cpu"],
+        "memory": latest["memory"],
+        "disk": latest["disk"],
+        "load": latest["load"],
+        "timestamp": latest["timestamp"],
+        "anomalies_24h": anomaly_count
+    }
+
+
+# =========================
+# STATISTICS
+# =========================
 
 @app.get("/stats")
 def stats():
@@ -157,6 +301,40 @@ def stats():
 
     return dict(row)
 
+
+@app.get("/summary")
+def summary(hours: int = 24):
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    stats = get_statistics(
+        cursor,
+        hours
+    )
+
+    anomaly_count = get_anomaly_count(
+        cursor,
+        hours
+    )
+
+    conn.close()
+
+    return {
+        "status": "healthy",
+        "avg_cpu": round(stats["avg_cpu"], 2),
+        "max_cpu": round(stats["max_cpu"], 2),
+        "avg_memory": round(stats["avg_memory"], 2),
+        "max_memory": round(stats["max_memory"], 2),
+        "avg_load": round(stats["avg_load"], 2),
+        "max_load": round(stats["max_load"], 2),
+        "anomalies_24h": anomaly_count
+    }
+
+
+# =========================
+# ANOMALIES
+# =========================
 
 @app.get("/anomalies")
 def anomalies(limit: int = 50):
@@ -203,18 +381,38 @@ def latest_anomaly():
     return dict(row)
 
 
+@app.get("/anomaly/top")
+def top_anomaly():
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT *
+        FROM anomalies
+        ORDER BY score ASC
+        LIMIT 1
+    """)
+
+    row = cursor.fetchone()
+
+    conn.close()
+
+    if not row:
+        return {
+            "message": "No anomalies found"
+        }
+
+    return dict(row)
+
+
 @app.get("/anomalies/count")
 def anomalies_count():
 
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("""
-        SELECT COUNT(*) as count
-        FROM anomalies
-    """)
-
-    count = cursor.fetchone()["count"]
+    count = get_total_anomalies(cursor)
 
     conn.close()
 
@@ -222,29 +420,10 @@ def anomalies_count():
         "anomalies": count
     }
 
-@app.get("/metrics/history_by_hours")
-def history_by_hours(hours: int = 24):
 
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    query = f"""
-    SELECT *
-    FROM metrics
-    WHERE timestamp >= datetime(
-        'now',
-        '-{hours} hours'
-    )
-    ORDER BY timestamp
-    """
-
-    cursor.execute(query)
-
-    rows = cursor.fetchall()
-
-    conn.close()
-
-    return [dict(row) for row in rows]
+# =========================
+# AI DEMO ENDPOINT
+# =========================
 
 @app.get("/ask")
 def ask_ai(question: str):
@@ -258,12 +437,7 @@ def ask_ai(question: str):
 
         if "anomal" in question:
 
-            cursor.execute("""
-                SELECT COUNT(*) as total
-                FROM anomalies
-            """)
-
-            total = cursor.fetchone()["total"]
+            total = get_total_anomalies(cursor)
 
             return {
                 "answer":
@@ -304,14 +478,7 @@ def ask_ai(question: str):
 
         elif "health" in question or "status" in question:
 
-            cursor.execute("""
-                SELECT *
-                FROM metrics
-                ORDER BY id DESC
-                LIMIT 1
-            """)
-
-            row = cursor.fetchone()
+            row = get_latest_metric(cursor)
 
             return {
                 "answer":
@@ -320,37 +487,27 @@ def ask_ai(question: str):
 
         elif "summary" in question or "24h" in question:
 
-            cursor.execute("""
-                SELECT
-                    AVG(cpu) as avg_cpu,
-                    MAX(cpu) as max_cpu,
-                    AVG(memory) as avg_ram,
-                    MAX(memory) as max_ram
-                FROM metrics
-                WHERE timestamp >= datetime('now','-24 hours')
-            """)
+            stats = get_statistics(
+                cursor,
+                hours=24
+            )
 
-            stats = cursor.fetchone()
-
-            cursor.execute("""
-                SELECT COUNT(*) as total
-                FROM anomalies
-                WHERE timestamp >= datetime('now','-24 hours')
-            """)
-
-            anomalies = cursor.fetchone()
+            anomaly_count = get_anomaly_count(
+                cursor,
+                hours=24
+            )
 
             return {
                 "answer":
                 (
                     f"During the last 24 hours average CPU was "
-                    f"{stats['avg_cpu']:.2f}% "
-                    f"and maximum CPU was "
+                    f"{stats['avg_cpu']:.2f}%. "
+                    f"Maximum CPU was "
                     f"{stats['max_cpu']:.2f}%. "
                     f"Average RAM was "
-                    f"{stats['avg_ram']:.2f}%. "
+                    f"{stats['avg_memory']:.2f}%. "
                     f"I detected "
-                    f"{anomalies['total']} anomalies."
+                    f"{anomaly_count} anomalies."
                 )
             }
 
@@ -359,12 +516,8 @@ def ask_ai(question: str):
             return {
                 "answer":
                 (
-                    "Try questions such as: "
-                    "'cpu', "
-                    "'ram', "
-                    "'health', "
-                    "'anomalies', "
-                    "'summary 24h'."
+                    "Try: cpu, ram, health, anomalies, "
+                    "summary 24h."
                 )
             }
 
