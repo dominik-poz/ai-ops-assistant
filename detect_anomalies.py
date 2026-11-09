@@ -1,6 +1,8 @@
 import sqlite3
 import pandas as pd
 import joblib
+from datetime import datetime
+
 
 DB_FILE = "metrics.db"
 MODEL_FILE = "anomaly_model.pkl"
@@ -20,9 +22,13 @@ def load_metrics():
         disk,
         process_count
     FROM metrics
+    ORDER BY id DESC
+    LIMIT 1000
     """
 
     df = pd.read_sql_query(query, conn)
+    df = df.sort_values("id")
+
     df["process_count"]=df["process_count"].fillna(0)
 
     conn.close()
@@ -32,7 +38,15 @@ def load_metrics():
 
 def find_anomalies(df):
 
-    model = joblib.load(MODEL_FILE)
+    try:
+
+        model = joblib.load(MODEL_FILE)
+
+    except Exception as e:
+
+        print(f"Model load error: {e}")
+
+        return pd.DataFrame()
 
     features = df[
         [
@@ -109,9 +123,19 @@ def save_anomalies(anomalies):
 
 def main():
 
+    print(
+        f"Started: {datetime.now()}"
+    )
+
     print("Loading metrics...")
 
     df = load_metrics()
+
+    if len(df) == 0:
+
+        print("No metrics available")
+
+        return
 
     print(f"Metrics loaded: {len(df)}")
 
@@ -122,6 +146,10 @@ def main():
     inserted = save_anomalies(anomalies)
 
     print(f"Inserted into database: {inserted}")
+
+    print(
+        f"Finished: {datetime.now()}"
+    )
 
 
 if __name__ == "__main__":

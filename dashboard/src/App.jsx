@@ -301,7 +301,7 @@ export default function App() {
         <button onClick={() => setTimeRange(6)}>6H</button>
         <button onClick={() => setTimeRange(24)}>24H</button>
         <button onClick={() => setTimeRange(168)}>7D</button>
-        <button onClick={() => setTimeRange(720)}>30D</button>
+        <button onClick={() => setTimeRange(336)}>14D</button>
       </div>
 
       <div

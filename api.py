@@ -1,6 +1,8 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+import os
 import sqlite3
+
+from fastapi import FastAPI, Query
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
     title="AI Cloud Operations Assistant",
@@ -146,7 +148,7 @@ def latest_metrics():
 
 
 @app.get("/metrics/history")
-def metrics_history(limit: int = 100):
+def metrics_history(limit: int = Query(default=10000, ge=1, le=1000000)):
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -166,22 +168,25 @@ def metrics_history(limit: int = 100):
 
 
 @app.get("/metrics/history_by_hours")
-def history_by_hours(hours: int = 24):
+def history_by_hours(
+    hours: int = Query(default=24, ge=1),
+    limit: int = Query(default=10000, ge=1, le=100000)
+):
 
     conn = get_connection()
     cursor = conn.cursor()
 
-    query = f"""
-    SELECT *
-    FROM metrics
-    WHERE timestamp >= datetime(
-        'now',
-        '-{hours} hours'
-    )
-    ORDER BY timestamp
-    """
-
-    cursor.execute(query)
+    cursor.execute("""
+        SELECT *
+        FROM (
+            SELECT *
+            FROM metrics
+            WHERE timestamp >= datetime('now', ?)
+            ORDER BY timestamp DESC
+            LIMIT ?
+        )
+        ORDER BY timestamp
+    """, (f"-{hours} hours", limit))
 
     rows = cursor.fetchall()
 
@@ -240,7 +245,7 @@ def health():
 # =========================
 
 @app.get("/overview")
-def overview(hours: int = 24):
+def overview(hours: int = Query(default=24, ge=1)):
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -265,7 +270,7 @@ def overview(hours: int = 24):
         "disk": latest["disk"],
         "load": latest["load"],
         "timestamp": latest["timestamp"],
-        "anomalies_24h": anomaly_count
+        "anomalies_in_period": anomaly_count
     }
 
 
@@ -303,7 +308,7 @@ def stats():
 
 
 @app.get("/summary")
-def summary(hours: int = 24):
+def summary(hours: int = Query(default=24, ge=1)):
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -320,15 +325,16 @@ def summary(hours: int = 24):
 
     conn.close()
 
+    has_metrics = stats["avg_cpu"] is not None
     return {
-        "status": "healthy",
-        "avg_cpu": round(stats["avg_cpu"], 2),
-        "max_cpu": round(stats["max_cpu"], 2),
-        "avg_memory": round(stats["avg_memory"], 2),
-        "max_memory": round(stats["max_memory"], 2),
-        "avg_load": round(stats["avg_load"], 2),
-        "max_load": round(stats["max_load"], 2),
-        "anomalies_24h": anomaly_count
+        "status": "healthy" if has_metrics else "unknown",
+        "avg_cpu": round(stats["avg_cpu"], 2) if has_metrics else None,
+        "max_cpu": round(stats["max_cpu"], 2) if has_metrics else None,
+        "avg_memory": round(stats["avg_memory"], 2) if has_metrics else None,
+        "max_memory": round(stats["max_memory"], 2) if has_metrics else None,
+        "avg_load": round(stats["avg_load"], 2) if has_metrics else None,
+        "max_load": round(stats["max_load"], 2) if has_metrics else None,
+        "anomalies_in_period": anomaly_count
     }
 
 
@@ -337,7 +343,7 @@ def summary(hours: int = 24):
 # =========================
 
 @app.get("/anomalies")
-def anomalies(limit: int = 50):
+def anomalies(limit: int = Query(default=1000, ge=1, le=100000)):
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -455,6 +461,9 @@ def ask_ai(question: str):
 
             row = cursor.fetchone()
 
+            if row["avg_cpu"] is None:
+                return {"answer": "No metrics available."}
+
             return {
                 "answer":
                 f"Average CPU usage is {row['avg_cpu']:.2f}% and peak CPU usage is {row['max_cpu']:.2f}%."
@@ -471,6 +480,9 @@ def ask_ai(question: str):
 
             row = cursor.fetchone()
 
+            if row["avg_ram"] is None:
+                return {"answer": "No metrics available."}
+
             return {
                 "answer":
                 f"Average RAM usage is {row['avg_ram']:.2f}% and peak RAM usage is {row['max_ram']:.2f}%."
@@ -479,6 +491,9 @@ def ask_ai(question: str):
         elif "health" in question or "status" in question:
 
             row = get_latest_metric(cursor)
+
+            if not row:
+                return {"answer": "No metrics available."}
 
             return {
                 "answer":
@@ -496,6 +511,9 @@ def ask_ai(question: str):
                 cursor,
                 hours=24
             )
+
+            if stats["avg_cpu"] is None:
+                return {"answer": "No metrics available for the last 24 hours."}
 
             return {
                 "answer":
