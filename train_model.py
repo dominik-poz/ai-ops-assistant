@@ -22,7 +22,10 @@ def load_data():
         disk,
         process_count
     FROM metrics
-    ORDER BY id DESC
+    WHERE timestamp >= datetime(
+        'now',
+        '-7 days'
+    )
     """
 
     df = pd.read_sql_query(query, conn)

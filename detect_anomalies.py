@@ -24,8 +24,8 @@ def get_last_processed_metric_id():
     return result or 0
 
 def load_metrics():
+
     conn = sqlite3.connect(DB_FILE)
-    last_id = get_last_processed_metric_id()
 
     query = """
     SELECT
@@ -37,19 +37,18 @@ def load_metrics():
         disk,
         process_count
     FROM metrics
-    WHERE id > ?
-    ORDER BY id
+    ORDER BY id DESC
     LIMIT 1000
     """
 
-    df = pd.read_sql_query(
-    query,
-    conn,
-    params=(last_id,)
-    )   
+    df = pd.read_sql_query(query, conn)
+
     df = df.sort_values("id")
+
     df["process_count"] = df["process_count"].fillna(0)
+
     conn.close()
+
     return df
 
 def find_anomalies(df):
