@@ -42,8 +42,33 @@ def get_latest_metric(cursor):
     return cursor.fetchone()
 
 
-def get_anomaly_count(cursor, hours=24):
+def get_anomaly_count(cursor, hours=None):
 
+    if hours is None:
+
+        cursor.execute("""
+            SELECT COUNT(*) AS count
+            FROM anomalies
+        """)
+
+    else:
+
+        cursor.execute("""
+            SELECT COUNT(*) AS count
+            FROM anomalies
+            WHERE timestamp >= datetime(
+                'now',
+                ?
+            )
+        """, (f"-{hours} hours",))
+
+    return cursor.fetchone()["count"]
+
+def get_critical_anomaly_count(
+    cursor,
+    hours=1,
+    threshold=-0.10
+):
     cursor.execute("""
         SELECT COUNT(*) AS count
         FROM anomalies
@@ -51,10 +76,13 @@ def get_anomaly_count(cursor, hours=24):
             'now',
             ?
         )
-    """, (f"-{hours} hours",))
+        AND score <= ?
+    """, (
+        f"-{hours} hours",
+        threshold
+    ))
 
     return cursor.fetchone()["count"]
-
 
 def get_statistics(cursor, hours=None):
 
@@ -101,14 +129,6 @@ def get_statistics(cursor, hours=None):
 
     return cursor.fetchone()
 
-def get_total_anomalies(cursor):
-
-    cursor.execute("""
-        SELECT COUNT(*) AS count
-        FROM anomalies
-    """)
-
-    return cursor.fetchone()["count"]
 
 
 # =========================
@@ -148,7 +168,7 @@ def latest_metrics():
 
 
 @app.get("/metrics/history")
-def metrics_history(limit: int = Query(default=10000, ge=1, le=1000000)):
+def metrics_history(limit: int = Query(default=1000,ge=1,le=10000)):
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -212,27 +232,27 @@ def health():
         conn.close()
 
         return {
-            "status": "unknown",
+            "status": "UNKNOWN",
             "message": "No metrics available"
         }
 
-    anomaly_count = get_anomaly_count(
+    critical_count = get_critical_anomaly_count(
         cursor,
         hours=1
     )
 
     conn.close()
 
-    if anomaly_count > 5:
-        status = "critical"
-    elif anomaly_count > 0:
-        status = "warning"
+    if critical_count > 5:
+        status = "CRITICAL"
+    elif critical_count > 3: 
+        status = "WARNING"
     else:
-        status = "healthy"
+        status = "HEALTHY"
 
     return {
         "status": status,
-        "recent_anomalies": anomaly_count,
+        "recent_anomalies": critical_count,
         "cpu": metric["cpu"],
         "memory": metric["memory"],
         "disk": metric["disk"],
@@ -418,7 +438,7 @@ def anomalies_count():
     conn = get_connection()
     cursor = conn.cursor()
 
-    count = get_total_anomalies(cursor)
+    count = get_anomaly_count(cursor)
 
     conn.close()
 
@@ -443,7 +463,7 @@ def ask_ai(question: str):
 
         if "anomal" in question:
 
-            total = get_total_anomalies(cursor)
+            total = get_anomaly_count(cursor)
 
             return {
                 "answer":

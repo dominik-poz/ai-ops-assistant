@@ -1,8 +1,9 @@
 import sqlite3
 import pandas as pd
 import joblib
-
 from sklearn.ensemble import IsolationForest
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
 
 
 DB_FILE = "metrics.db"
@@ -21,9 +22,11 @@ def load_data():
         disk,
         process_count
     FROM metrics
+    ORDER BY id DESC
     """
 
     df = pd.read_sql_query(query, conn)
+    df = df.iloc[::-1]
 
     conn.close()
 
@@ -32,9 +35,9 @@ def load_data():
 
 def train_model(df):
 
-    model = IsolationForest(
-        contamination=0.02,
-        random_state=42
+    model = make_pipeline(
+        StandardScaler(),
+        IsolationForest(contamination=0.01, random_state=42, n_estimators=200)
     )
 
     model.fit(df)
