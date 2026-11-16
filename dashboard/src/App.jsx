@@ -26,8 +26,9 @@ ChartJS.register(
 );
 
 export default function App() {
-
+  // API base URL and polling settings.
   const API = "http://89.168.126.166:8080";
+  const TIME_RANGE_OPTIONS = [1, 6, 24, 168, 336];
 
   const [timeRange, setTimeRange] = useState(24);
 
@@ -40,187 +41,94 @@ export default function App() {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
 
+  // Fetch the AI response for a user query.
   async function askAI() {
-
     try {
-
-      const response =
-        await axios.get(
-          `${API}/ask?question=${encodeURIComponent(question)}`
-        );
-
-      setAnswer(
-        response.data.answer
+      const response = await axios.get(
+        `${API}/ask?question=${encodeURIComponent(question)}`
       );
 
+      setAnswer(response.data.answer);
     } catch (err) {
-
       console.error(err);
-
-      setAnswer(
-        "Unable to contact AI service."
-      );
+      setAnswer("Unable to contact AI service.");
     }
   }
 
+  // Load the latest health, metric and anomaly data for the selected time window.
   async function loadData() {
-
     try {
-
-      const healthRes =
-        await axios.get(`${API}/health`);
-
-      const metricsRes =
-        await axios.get(`${API}/metrics/latest`);
-
-      const anomaliesRes =
-        await axios.get(`${API}/anomalies/count`);
-
-      const historyRes =
-        await axios.get(
-          `${API}/metrics/history_by_hours?hours=${timeRange}`
-        );
-
-      const latestAnomaliesRes =
-        await axios.get(
-          `${API}/anomalies?limit=20`
-        );
+      const [healthRes, metricsRes, anomaliesRes, historyRes, latestAnomaliesRes] =
+        await Promise.all([
+          axios.get(`${API}/health`),
+          axios.get(`${API}/metrics/latest`),
+          axios.get(`${API}/anomalies/count`),
+          axios.get(`${API}/metrics/history_by_hours?hours=${timeRange}`),
+          axios.get(`${API}/anomalies?limit=20`),
+        ]);
 
       setHealth(healthRes.data);
       setMetrics(metricsRes.data);
       setAnomalies(anomaliesRes.data);
-
       setHistory(historyRes.data);
-
-      setLatestAnomalies(
-        latestAnomaliesRes.data
-      );
-
+      setLatestAnomalies(latestAnomaliesRes.data);
     } catch (err) {
-
       console.error(err);
-
     }
   }
 
   useEffect(() => {
-
     loadData();
 
-    const timer =
-      setInterval(
-        loadData,
-        5000
-      );
-
-    return () =>
-      clearInterval(timer);
-
+    const timer = setInterval(loadData, 5000);
+    return () => clearInterval(timer);
   }, [timeRange]);
 
-  const anomalyTimes =
-    latestAnomalies.map(
-      a => a.timestamp
-    );
+  // Build the chart label list and anomaly marker lookup.
+  const anomalyTimes = latestAnomalies.map((item) => item.timestamp);
+  const labels = history.map((item) =>
+    item.timestamp ? item.timestamp.substring(5, 16) : ""
+  );
 
-  const labels =
-    history.map(item =>
-      item.timestamp
-        ? item.timestamp.substring(5, 16)
-        : ""
-    );
+  const createLineSeries = (label, key, color, fillColor, extraOptions = {}) => ({
+    label,
+    data: history.map((item) => item[key]),
+    borderColor: color,
+    backgroundColor: fillColor,
+    tension: 0.3,
+    ...extraOptions,
+  });
 
   const cpuChart = {
-
     labels,
-
     datasets: [
-
-      {
-        label: "CPU %",
-        data: history.map(
-          item => item.cpu
-        ),
-        borderColor: "#2563eb",
-        backgroundColor:
-          "rgba(37,99,235,0.2)",
-        tension: 0.3
-      },
-
+      createLineSeries("CPU %", "cpu", "#2563eb", "rgba(37,99,235,0.2)"),
       {
         label: "Anomalies",
-
-        data: history.map(item => {
-
-          if (
-            anomalyTimes.includes(
-              item.timestamp
-            )
-          ) {
-            return item.cpu;
-          }
-
-          return null;
-        }),
-
+        data: history.map((item) =>
+          anomalyTimes.includes(item.timestamp) ? item.cpu : null
+        ),
         borderColor: "#dc2626",
         backgroundColor: "#dc2626",
-
         pointRadius: 8,
         pointHoverRadius: 10,
-        showLine: false
-
-      }
-
-    ]
+        showLine: false,
+      },
+    ],
   };
 
   const ramChart = {
-
     labels,
-
     datasets: [
-
-      {
-        label: "RAM %",
-        data:
-          history.map(
-            item => item.memory
-          ),
-
-        borderColor: "#16a34a",
-        backgroundColor:
-          "rgba(22,163,74,0.2)",
-
-        tension: 0.3
-
-      }
-
-    ]
+      createLineSeries("RAM %", "memory", "#16a34a", "rgba(22,163,74,0.2)"),
+    ],
   };
 
   const loadChart = {
-
     labels,
-
     datasets: [
-
-      {
-        label: "LOAD",
-        data:
-          history.map(
-            item => item.load
-          ),
-
-        borderColor: "#9333ea",
-        backgroundColor:
-          "rgba(147,51,234,0.2)",
-
-        tension: 0.3
-
-      }
-
-    ]
+      createLineSeries("LOAD", "load", "#9333ea", "rgba(147,51,234,0.2)"),
+    ],
   };
 
   return (
@@ -297,11 +205,19 @@ export default function App() {
           flexWrap: "wrap"
         }}
       >
-        <button onClick={() => setTimeRange(1)}>1H</button>
-        <button onClick={() => setTimeRange(6)}>6H</button>
-        <button onClick={() => setTimeRange(24)}>24H</button>
-        <button onClick={() => setTimeRange(168)}>7D</button>
-        <button onClick={() => setTimeRange(336)}>14D</button>
+        {TIME_RANGE_OPTIONS.map((option) => {
+          const label =
+            option === 1 ? "1H" :
+            option === 6 ? "6H" :
+            option === 24 ? "24H" :
+            option === 168 ? "7D" : "14D";
+
+          return (
+            <button key={option} onClick={() => setTimeRange(option)}>
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       <div
