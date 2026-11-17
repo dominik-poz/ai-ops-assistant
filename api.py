@@ -1,15 +1,41 @@
-import os
+# =========================
+# Script name:api.py
+# =========================
+# 
+# Description: FastAPI service for AI Cloud Operations Assistant
+# 
+# Inputs: Refer to the API endpoints for input parameters.
+# Outputs: Refer to the API endpoints for output structure.
+# Activation: Run the FastAPI server using `uvicorn api:app --host 0.0.0.0 --port 8080` 
+#             and access the endpoints via HTTP requests.
+#
+# =========================
+# Author:               Date:          Version:     Description:
+# Dominik Dembicki      2026-11-16     1.0.0        Initial release
+# =========================
+
+
 import sqlite3
+import requests
+import logging
 
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi import HTTPException
 
+from train_model import DB_FILE
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+# Header
 app = FastAPI(
     title="AI Cloud Operations Assistant",
     description="Infrastructure Monitoring and AI Operations API",
     version="1.0.0"
 )
 
+# Middleware for CORS// limit access to specific origins
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -21,17 +47,39 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-DB_FILE = "metrics.db"
+# =========================
+# AI HELPERS
+# =========================
 
+# Model: llama3.2 // 100 character prediction limit // 60s timeout
+def ask_ollama(prompt):
+    response = requests.post(
+        "http://localhost:11434/api/generate",
+        json={
+            "model": "llama3.2",
+            "prompt": prompt,
+            "stream": False,
+            "options": {"num_predict": 100}
+        },
+        timeout=60
+    )
+
+    response.raise_for_status()
+
+    return response.json()["response"]
 
 # =========================
 # DATABASE HELPERS
 # =========================
 # Shared SQLite helpers for metric and anomaly access.
 
+DB_FILE = "metrics.db"
 def get_connection():
     """Open a SQLite connection with row dictionaries enabled."""
-    conn = sqlite3.connect(DB_FILE)
+    conn = sqlite3.connect(
+    DB_FILE,
+    timeout=10
+    )   
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -141,9 +189,13 @@ def get_statistics(cursor, hours=None):
 
 def get_health_status(critical_count):
     """Map the recent critical anomaly count to a health state."""
-    if critical_count > 5:
+
+    CRITICAL_THRESHOLD = 5
+    WARNING_THRESHOLD = 3
+
+    if critical_count > CRITICAL_THRESHOLD:
         return "CRITICAL"
-    if critical_count > 3:
+    if critical_count > WARNING_THRESHOLD:
         return "WARNING"
     return "HEALTHY"
 
@@ -165,8 +217,16 @@ def with_db_cursor(operation):
     """Run a DB operation with a cursor and always close the connection."""
     conn = get_connection()
     cursor = conn.cursor()
+
     try:
         return operation(conn, cursor)
+
+    except sqlite3.Error as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Database error: {str(e)}"
+        )
+
     finally:
         conn.close()
 
@@ -233,7 +293,7 @@ def latest_metrics():
 
 
 @app.get("/metrics/history")
-def metrics_history(limit: int = Query(default=1000,ge=1,le=10000)):
+def metrics_history(limit: int = Query(default=1000,ge=1,le=5000)):
     """Return recent metrics in descending order."""
 
     def operation(conn, cursor):
@@ -253,7 +313,7 @@ def metrics_history(limit: int = Query(default=1000,ge=1,le=10000)):
 @app.get("/metrics/history_by_hours")
 def history_by_hours(
     hours: int = Query(default=24, ge=1),
-    limit: int = Query(default=10000, ge=1, le=100000)
+    limit: int = Query(default=10000, ge=1, le=5000)
 ):
     """Return metric history for the last N hours."""
 
@@ -389,7 +449,7 @@ def summary(hours: int = Query(default=24, ge=1)):
 # Anomaly listing and ranking endpoints.
 
 @app.get("/anomalies")
-def anomalies(limit: int = Query(default=1000, ge=1, le=100000)):
+def anomalies(limit: int = Query(default=1000, ge=1, le=5000)):
     """Return severe anomalies sorted by score."""
 
     def operation(conn, cursor):
@@ -471,100 +531,56 @@ def anomalies_count():
 # Lightweight natural-language access to monitoring data.
 
 @app.get("/ask")
-def ask_ai(question: str):
-    """Answer simple monitoring questions from the stored data."""
-
-    question = question.lower()
+# Limit the question length to 1000 characters to prevent abuse and ensure prompt processing.
+def ask_ai(question: str = Query(...,min_length=1, max_length=1000)):
 
     def operation(conn, cursor):
-        if "anomal" in question:
 
-            total = get_anomaly_count(cursor)
-
+        latest = get_latest_metric(cursor)
+        summary = get_recent_metric_summary(cursor, hours=24)
+        total_anomalies = get_anomaly_count(cursor)
+        
+        if not latest:
             return {
-                "answer":
-                f"I detected {total} anomalies in the monitored environment."
+                "answer": "No metrics available."
+            }
+        if summary is None:
+            return {
+                "answer": "Not enough historical data available."
             }
 
-        elif "cpu" in question:
+        prompt = f"""
+You are an AI Operations Assistant.
 
-            cursor.execute("""
-                SELECT
-                    AVG(cpu) as avg_cpu,
-                    MAX(cpu) as max_cpu
-                FROM metrics
-            """)
+CPU: {latest['cpu']}%
+Memory: {latest['memory']}%
+Disk: {latest['disk']}%
+Load: {latest['load']}
 
-            row = cursor.fetchone()
+Average CPU: {summary['avg_cpu']:.2f}%
+Maximum CPU: {summary['max_cpu']:.2f}%
+Average Memory: {summary['avg_memory']:.2f}%
+Total anomalies detected: {total_anomalies}
+Anomalies in last 24h: {summary['anomaly_count']}
 
-            if row["avg_cpu"] is None:
-                return {"answer": "No metrics available."}
+User question:
+{question}
+"""
+
+        try:
+            answer = ask_ollama(prompt)
 
             return {
-                "answer":
-                f"Average CPU usage is {row['avg_cpu']:.2f}% and peak CPU usage is {row['max_cpu']:.2f}%."
+                "answer": answer
             }
 
-        elif "ram" in question or "memory" in question:
-
-            cursor.execute("""
-                SELECT
-                    AVG(memory) as avg_ram,
-                    MAX(memory) as max_ram
-                FROM metrics
-            """)
-
-            row = cursor.fetchone()
-
-            if row["avg_ram"] is None:
-                return {"answer": "No metrics available."}
+        except Exception as e:
+            logger.error(
+                f"Ollama error: {e}"
+            )
 
             return {
-                "answer":
-                f"Average RAM usage is {row['avg_ram']:.2f}% and peak RAM usage is {row['max_ram']:.2f}%."
-            }
-
-        elif "health" in question or "status" in question:
-
-            row = get_latest_metric(cursor)
-
-            if not row:
-                return {"answer": "No metrics available."}
-
-            return {
-                "answer":
-                f"Current CPU is {row['cpu']}%, RAM is {row['memory']}%, DISK is {row['disk']}%."
-            }
-
-        elif "summary" in question or "24h" in question:
-
-            summary_data = get_recent_metric_summary(cursor, hours=24)
-
-            if summary_data is None:
-                return {"answer": "No metrics available for the last 24 hours."}
-
-            return {
-                "answer":
-                (
-                    f"During the last 24 hours average CPU was "
-                    f"{summary_data['avg_cpu']:.2f}%. "
-                    f"Maximum CPU was "
-                    f"{summary_data['max_cpu']:.2f}%. "
-                    f"Average RAM was "
-                    f"{summary_data['avg_memory']:.2f}%. "
-                    f"I detected "
-                    f"{summary_data['anomaly_count']} anomalies."
-                )
-            }
-
-        else:
-
-            return {
-                "answer":
-                (
-                    "Try: cpu, ram, health, anomalies, "
-                    "summary 24h."
-                )
+                "answer": "AI service is temporarily unavailable."
             }
 
     return with_db_cursor(operation)
