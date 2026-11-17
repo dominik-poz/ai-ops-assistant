@@ -1,0 +1,27 @@
+STANDARD OPERATING PROCEDURE for HIGH MEMORY
+
+INCIDENT: HIGH_MEMORY
+
+DESCRIPTION
+High memory consumption detected.
+
+POSSIBLE CAUSES
+- Memory leak
+- Cache growth
+- Large application workload
+- Database memory consumption
+
+VERIFICATION STEPS
+1. Run: free -h
+2. Run: ps aux --sort=-%mem
+3. Check OOM killer logs
+4. Review application memory usage
+
+RECOMMENDED ACTIONS
+- Restart application
+- Clear cache
+- Investigate memory leak
+- Increase available memory
+
+SEVERITY
+HIGH

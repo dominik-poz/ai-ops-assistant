@@ -1,0 +1,26 @@
+STANDARD OPERATING PROCEDURE for HIGH DISK
+
+INCIDENT: HIGH_DISK
+
+DESCRIPTION
+Disk utilization exceeds acceptable threshold.
+
+POSSIBLE CAUSES
+- Excessive log growth
+- Backup files
+- Temporary files
+- Database growth
+
+VERIFICATION STEPS
+1. Run: df -h
+2. Run: du -sh /*
+3. Identify large files
+4. Check log directory
+
+RECOMMENDED ACTIONS
+- Clean temporary files
+- Rotate logs
+- Extend storage
+
+SEVERITY
+HIGH

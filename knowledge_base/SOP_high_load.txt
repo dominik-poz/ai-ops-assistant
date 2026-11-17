@@ -1,0 +1,26 @@
+STANDARD OPERATING PROCEDURE for HIGH LOAD
+
+INCIDENT: HIGH_LOAD
+
+DESCRIPTION
+System load is significantly above normal.
+
+POSSIBLE CAUSES
+- CPU saturation
+- I/O bottleneck
+- Too many running processes
+- Stuck processes
+
+VERIFICATION STEPS
+1. Run: uptime
+2. Run: top
+3. Run: iostat
+4. Inspect running processes
+
+RECOMMENDED ACTIONS
+- Reduce workload
+- Investigate bottlenecks
+- Restart problematic services
+
+SEVERITY
+MEDIUM

@@ -1,0 +1,29 @@
+STANDARD OPERATING PROCEDURE for HIGH CPU
+
+INCIDENT: HIGH_CPU
+
+DESCRIPTION
+High CPU utilization detected.
+
+POSSIBLE CAUSES
+- Runaway process
+- Infinite loop
+- Heavy background job
+- High incoming traffic
+- Resource intensive application
+
+VERIFICATION STEPS
+1. Run: top
+2. Check the highest CPU consumers
+3. Review application logs
+4. Verify recent deployments
+5. Check scheduled jobs
+
+RECOMMENDED ACTIONS
+- Restart malfunctioning service
+- Kill runaway process
+- Reduce workload
+- Scale compute resources
+
+SEVERITY
+HIGH
