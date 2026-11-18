@@ -1,21 +1,17 @@
-# =========================
-# Script name: metrics_collector.py
-# =========================
-# 
-# Description: Metrics collection script for AI Cloud Operations Assistant
-# 
-# Inputs: System metrics and resource usage data.
+# ==========================================================
+# AI Ops Assistant
+# File: metrics_collector.py
 #
-# Outputs: Refers to the database schema for output structure.
+# Description:
+# Collects infrastructure and system resource metrics,
+# including CPU utilization, memory usage, disk usage,
+# and system load. Collected metrics are stored in the
+# database for monitoring, visualization, and anomaly
+# detection purposes.
 #
-# Activation: This script is designed to be executed as a standalone process 
-# or integrated into a larger system. It can be triggered by a scheduler, 
-# an API call, or any other event-driven mechanism.
-#
-# =========================
-# Author:               Date:          Version:     Description:
-# Dominik Dembicki      2026-11-16     1.0.0        Initial release
-# =========================
+# Author: Dominik Dembicki
+# Version: 1.0.0
+# ==========================================================
 
 import sqlite3
 import psutil

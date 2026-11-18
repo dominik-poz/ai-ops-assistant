@@ -1,21 +1,16 @@
-# =========================
-# Script name: detect_anomalies.py
-# =========================
-# 
-# Description: Anomaly detection script for AI Cloud Operations Assistant
-# 
-# Inputs: Refer to the database schema for input structure.
+# ==========================================================
+# AI Ops Assistant
+# File: metrics_collector.py
 #
-# Outputs: Refers to the database schema for output structure.
+# Description:
+# Collects infrastructure and system resource metrics,
+# including CPU, memory, disk usage, and system load.
+# Metrics are stored in the database for monitoring,
+# visualization, and anomaly detection.
 #
-# Activation: This script is designed to be executed as a standalone process 
-# or integrated into a larger system. It can be triggered by a scheduler, 
-# an API call, or any other event-driven mechanism.
-#
-# =========================
-# Author:               Date:          Version:     Description:
-# Dominik Dembicki      2026-11-16     1.0.0        Initial release
-# =========================
+# Author: Dominik Dembicki
+# Version: 1.0.0
+# ==========================================================
 
 import sqlite3
 import pandas as pd

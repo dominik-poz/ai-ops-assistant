@@ -1,20 +1,15 @@
-# =========================
-# Script name:api.py
-# =========================
-# 
-# Description: FastAPI service for AI Cloud Operations Assistant
-# 
-# Inputs: Refer to the API endpoints for input parameters.
+# ==========================================================
+# AI Ops Assistant
+# File: api.py
 #
-# Outputs: Refer to the API endpoints for output structure.
+# Description:
+# FastAPI application providing REST API endpoints for
+# metrics retrieval, anomaly detection, and AI-assisted
+# operational insights.
 #
-# Activation: Run the FastAPI server using `uvicorn api:app --host 0.0.0.0 --port 8080` 
-#             and access the endpoints via HTTP requests.
-#
-# =========================
-# Author:               Date:          Version:     Description:
-# Dominik Dembicki      2026-11-16     1.0.0        Initial release
-# =========================
+# Author: Dominik Dembicki
+# Version: 1.0.0
+# ==========================================================
 
 
 import sqlite3

@@ -1,19 +1,15 @@
-# =========================
-# Script name: train_model.py
-# =========================
-# 
-# Description: Model training script for AI Cloud Operations Assistant
-# 
-# Inputs: Historical metrics data from the SQLite database.
+# ==========================================================
+# AI Ops Assistant
+# File: train_model.py
 #
-# Outputs: Trained anomaly detection model saved to a file.
+# Description:
+# Trains the anomaly detection model using historical
+# infrastructure metrics stored in the application
+# database and saves the trained model for inference.
 #
-# Activation: This script is designed to be executed as a standalone process.
-#
-# =========================
-# Author:               Date:          Version:     Description:
-# Dominik Dembicki      2026-11-16     1.0.0        Initial release
-# =========================
+# Author: Dominik Dembicki
+# Version: 1.0.0
+# ==========================================================
 
 import sqlite3
 import pandas as pd
