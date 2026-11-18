@@ -206,9 +206,7 @@
   margin: 18px 0 28px;
   padding: 26px 20px;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 82% 10%, rgba(147, 51, 234, 0.12), transparent 38%),
-    linear-gradient(115deg, #f8fbff, #eff4ff 58%, #f8f5ff);
+  background: #F8FAFC;
   border: 1px solid #e3e9f5;
   border-radius: 20px;
   box-shadow: 0 12px 30px rgba(48, 65, 110, 0.09);
@@ -221,7 +219,7 @@
 
 .dashboard-brand__title {
   margin: 0;
-  color: #172033;
+  color: #0F172A;
   font-size: clamp(26px, 4vw, 42px);
   font-weight: 750;
   letter-spacing: -0.055em;
@@ -229,7 +227,7 @@
 }
 
 .dashboard-brand__title span {
-  color: #5b4bdd;
+  color: #2563EB;
 }
 
 .dashboard-brand__byline {
@@ -238,8 +236,8 @@
   justify-content: center;
   gap: 9px;
   margin-top: 10px;
-  color: #68758c;
-  font-size: 16px;
+  color: #64748B;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -247,7 +245,7 @@
 .dashboard-brand__byline span {
   width: 20px;
   height: 1px;
-  background: #a7b3c8;
+  background: #CBD5E1;
 }
 
 .health-card__identity {

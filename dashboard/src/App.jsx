@@ -288,9 +288,7 @@ export default function App() {
             AI Cloud Operations <span>Assistant</span>
           </h1>
           <p className="dashboard-brand__byline">
-            <span aria-hidden="true" />
-            by Dom
-            <span aria-hidden="true" />
+           -- by Dom --
           </p>
         </div>
       </header>
