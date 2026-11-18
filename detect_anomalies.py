@@ -1,3 +1,22 @@
+# =========================
+# Script name: detect_anomalies.py
+# =========================
+# 
+# Description: Anomaly detection script for AI Cloud Operations Assistant
+# 
+# Inputs: Refer to the database schema for input structure.
+#
+# Outputs: Refers to the database schema for output structure.
+#
+# Activation: This script is designed to be executed as a standalone process 
+# or integrated into a larger system. It can be triggered by a scheduler, 
+# an API call, or any other event-driven mechanism.
+#
+# =========================
+# Author:               Date:          Version:     Description:
+# Dominik Dembicki      2026-11-16     1.0.0        Initial release
+# =========================
+
 import sqlite3
 import pandas as pd
 import joblib

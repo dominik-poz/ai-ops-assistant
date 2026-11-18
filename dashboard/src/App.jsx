@@ -28,13 +28,14 @@ ChartJS.register(
 export default function App() {
   // API base URL and polling settings.
   const API = "http://89.168.126.166:8080";
-  const TIME_RANGE_OPTIONS = [1, 6, 24, 168];
+  const TIME_RANGE_OPTIONS = [1, 6, 24, 72, 168];
 
   const [timeRange, setTimeRange] = useState(24);
 
   const [health, setHealth] = useState(null);
   const [metrics, setMetrics] = useState(null);
   const [anomalies, setAnomalies] = useState(null);
+  const [overview, setOverview] = useState(null);
   const [history, setHistory] = useState([]);
   const [latestAnomalies, setLatestAnomalies] = useState([]);
 
@@ -69,12 +70,14 @@ export default function App() {
         anomaliesRes,
         historyRes,
         latestAnomaliesRes,
+        overviewRes,
       ] = await Promise.all([
         axios.get(`${API}/health`),
         axios.get(`${API}/metrics/latest`),
         axios.get(`${API}/anomalies/count`),
         axios.get(`${API}/metrics/history_by_hours?hours=${timeRange}`),
-        axios.get(`${API}/anomalies?limit=20`),
+        axios.get(`${API}/anomalies?limit=100`),
+        axios.get(`${API}/overview?hours=${timeRange}`),
       ]);
 
       setHealth(healthRes.data);
@@ -82,6 +85,7 @@ export default function App() {
       setAnomalies(anomaliesRes.data);
       setHistory(historyRes.data);
       setLatestAnomalies(latestAnomaliesRes.data);
+      setOverview(overviewRes.data);
     } catch (err) {
       console.error(err);
     }
@@ -94,31 +98,51 @@ export default function App() {
     return () => clearInterval(timer);
   }, [timeRange]);
 
+  const formatTimestamp = (timestamp, includeTime = false) => {
+    const match = timestamp?.match(
+      /^\d{4}-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/,
+    );
+    if (!match) return timestamp || "";
+
+    const [, month, day, hours, minutes] = match;
+    const monthName = new Date(Date.UTC(2000, Number(month) - 1, 1))
+      .toLocaleString("en-US", { month: "short", timeZone: "UTC" })
+      .toUpperCase();
+    const dateLabel = `${day}-${monthName}`;
+    return includeTime ? `${dateLabel} ${hours}:${minutes}` : dateLabel;
+  };
+
   // Build the chart label list and anomaly marker lookup.
   const anomalyTimes = latestAnomalies.map((item) => item.timestamp);
   const labels = history.map((item) =>
-    item.timestamp ? item.timestamp.substring(5, 16) : "",
+    formatTimestamp(item.timestamp, timeRange <= 24),
   );
 
   const createLineSeries = (
     label,
     key,
     color,
-    fillColor,
     extraOptions = {},
   ) => ({
     label,
     data: history.map((item) => item[key]),
     borderColor: color,
-    backgroundColor: fillColor,
-    tension: 0.3,
+    backgroundColor: color,
+    fill: false,
+    borderWidth: 2,
+    borderCapStyle: "round",
+    pointRadius: 0,
+    pointHoverRadius: 4,
+    pointHoverBackgroundColor: "#fff",
+    pointHoverBorderWidth: 2,
+    tension: 0.24,
     ...extraOptions,
   });
 
   const cpuChart = {
     labels,
     datasets: [
-      createLineSeries("CPU %", "cpu", "#2563eb", "rgba(37,99,235,0.2)"),
+      createLineSeries("CPU %", "cpu", "#2563eb"),
       {
         label: "Anomalies",
         data: history.map((item) =>
@@ -126,8 +150,11 @@ export default function App() {
         ),
         borderColor: "#dc2626",
         backgroundColor: "#dc2626",
-        pointRadius: 8,
-        pointHoverRadius: 10,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        pointBackgroundColor: "#fff",
+        pointBorderColor: "#dc2626",
+        pointBorderWidth: 2,
         showLine: false,
       },
     ],
@@ -136,16 +163,115 @@ export default function App() {
   const ramChart = {
     labels,
     datasets: [
-      createLineSeries("RAM %", "memory", "#16a34a", "rgba(22,163,74,0.2)"),
+      createLineSeries("RAM %", "memory", "#0f9f6e"),
     ],
   };
 
   const loadChart = {
     labels,
     datasets: [
-      createLineSeries("LOAD", "load", "#9333ea", "rgba(147,51,234,0.2)"),
+      createLineSeries("LOAD", "load", "#7c3aed"),
     ],
   };
+
+  const chartLabelColor = window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "#cbd5e1"
+    : "#475569";
+  const chartGridColor = window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "rgba(203, 213, 225, 0.18)"
+    : "rgba(71, 85, 105, 0.2)";
+
+  const createChartOptions = (yAxisTitle, showLegend = false) => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: {
+      mode: "index",
+      intersect: false,
+    },
+    plugins: {
+      legend: {
+        display: showLegend,
+        position: "top",
+        align: "end",
+        labels: {
+          color: chartLabelColor,
+          usePointStyle: true,
+          pointStyle: "circle",
+          boxWidth: 8,
+          boxHeight: 8,
+          padding: 16,
+          font: { size: 12, weight: 600 },
+        },
+      },
+      tooltip: {
+        backgroundColor: "#111827",
+        titleColor: "#fff",
+        bodyColor: "#f1f5f9",
+        borderColor: "rgba(148, 163, 184, 0.3)",
+        borderWidth: 1,
+        cornerRadius: 6,
+        padding: 10,
+        displayColors: true,
+        usePointStyle: true,
+        titleFont: { size: 13, weight: 600 },
+        bodyFont: { size: 13 },
+        callbacks: {
+          title: (items) => {
+            const timestamp = history[items[0]?.dataIndex]?.timestamp;
+            return timestamp ? formatTimestamp(timestamp, true) : "";
+          },
+        },
+      },
+    },
+    scales: {
+      x: {
+        title: {
+          display: true,
+          text: "Time",
+          color: chartLabelColor,
+          font: { size: 13, weight: 600 },
+          padding: { top: 8 },
+        },
+        grid: { display: false },
+        border: { display: false },
+        ticks: {
+          color: chartLabelColor,
+          maxTicksLimit:
+            timeRange === 72 ? 3 : timeRange >= 168 ? 7 : timeRange <= 24 ? 6 : 8,
+          maxRotation: 0,
+          font: { size: 12, weight: 600 },
+        },
+      },
+      y: {
+        title: {
+          display: true,
+          text: yAxisTitle,
+          color: chartLabelColor,
+          font: { size: 13, weight: 600 },
+          padding: { bottom: 8 },
+        },
+        beginAtZero: true,
+        grid: {
+          color: chartGridColor,
+          drawTicks: false,
+        },
+        border: { display: false },
+        ticks: {
+          color: chartLabelColor,
+          padding: 8,
+          font: { size: 12, weight: 600 },
+        },
+      },
+    },
+  });
+
+  const cpuChartOptions = createChartOptions("CPU (%)", true);
+  const ramChartOptions = createChartOptions("Memory (%)");
+  const loadChartOptions = createChartOptions("Load");
+
+  const periodAnomalies = overview?.anomalies_in_period || 0;
+  const anomalyDetectionRate =
+    history.length > 0 ? (periodAnomalies / history.length) * 100 : 0;
 
   return (
     <div
@@ -156,13 +282,18 @@ export default function App() {
         margin: "0 auto",
       }}
     >
-      <h1
-        style={{
-          textAlign: "center",
-        }}
-      >
-        AI Cloud Operations Assistant by Dom
-      </h1>
+      <header className="dashboard-brand">
+        <div className="dashboard-brand__copy">
+          <h1 className="dashboard-brand__title">
+            AI Cloud Operations <span>Assistant</span>
+          </h1>
+          <p className="dashboard-brand__byline">
+            <span aria-hidden="true" />
+            by Dom
+            <span aria-hidden="true" />
+          </p>
+        </div>
+      </header>
 
       <section
         className="health-card"
@@ -171,7 +302,7 @@ export default function App() {
       >
         <div className="health-card__identity">
           <span className="health-card__icon" aria-hidden="true">
-            ⌘
+            +
           </span>
           <div>
             <h2>Virtual Machine Health</h2>
@@ -217,126 +348,103 @@ export default function App() {
           <div className="metric-card__caption">Storage usage</div>
         </article>
         <article className="metric-card metric-card--alerts">
-          <div className="metric-card__label">ALERTS</div>
+          <div className="metric-card__label">TOTAL ALERTS</div>
           <div className="metric-card__value">{anomalies?.anomalies || 0}</div>
           <div className="metric-card__caption">Detected anomalies</div>
         </article>
       </section>
 
-      <div
-        style={{
-          marginTop: "20px",
-          display: "flex",
-          justifyContent: "center",
-          gap: "8px",
-          flexWrap: "wrap",
-        }}
-      >
-        {TIME_RANGE_OPTIONS.map((option) => {
-          let label = "7D";
-          if (option === 1) label = "1H";
-          if (option === 6) label = "6H";
-          if (option === 24) label = "24H";
-
-          return (
-            <button key={option} onClick={() => setTimeRange(option)}>
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
-      <div
-        style={{
-          textAlign: "center",
-          marginTop: "10px",
-          fontWeight: "bold",
-        }}
-      >
-        Range: {timeRange}h | Records: {history.length}
-      </div>
-
-      <div
-        style={{
-          background: "white",
-          marginTop: "20px",
-          padding: "20px",
-          borderRadius: "10px",
-        }}
-      >
-        <h2>🤖 Ask AI</h2>
-
-        <div
-          style={{
-            display: "flex",
-            gap: "10px",
-            flexWrap: "wrap",
-          }}
-        >
+      <section className="dashboard-panel ai-panel" aria-labelledby="ask-ai-heading">
+        <h2 className="dashboard-panel__heading" id="ask-ai-heading">
+          🤖 Ask AI (Llama 3.2 by Ollama)
+        </h2>
+        <div className="ai-input-row">
           <input
             type="text"
             value={question}
             placeholder="Ask AI about CPU, anomalies, health, etc..."
             onChange={(e) => setQuestion(e.target.value)}
-            style={{
-              flex: 1,
-              minWidth: "250px",
-              padding: "10px",
-            }}
           />
-
           <button onClick={askAI} disabled={loading}>
             {loading ? "🤖 Ask AI..." : "🤖 Ask AI"}
           </button>
         </div>
+        {answer && <div className="ai-answer">{answer}</div>}
+      </section>
 
-        <div
-          style={{
-            marginTop: "15px",
-            padding: "15px",
-            background: "#f3f4f6",
-            borderRadius: "8px",
-          }}
-        >
-          {answer && <div className="ai-answer">{answer}</div>}
+      <section
+        className="dashboard-panel dashboard-panel--range"
+        aria-label="History range and collection rates"
+      >
+        <h2 className="dashboard-panel__heading">History &amp; collection</h2>
+        <div className="range-toolbar">
+          <div className="range-controls">
+            {TIME_RANGE_OPTIONS.map((option) => {
+              let label = "7D";
+              if (option === 1) label = "1H";
+              if (option === 6) label = "6H";
+              if (option === 24) label = "24H";
+              if (option === 72) label = "3D";
+              if (option === 168) label = "7D";
+
+              return (
+                <button
+                  key={option}
+                  className={timeRange === option ? "range-button active" : "range-button"}
+                  onClick={() => setTimeRange(option)}
+                  aria-pressed={timeRange === option}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="rate-summary">
+            <article className="rate-item">
+              <span className="rate-item__label">Data collection rate</span>
+              <strong>1 / min</strong>
+              <small>60-second interval</small>
+            </article>
+            <article className="rate-item rate-item--anomalies">
+              <span className="rate-item__label">Anomaly detection</span>
+              <strong>{anomalyDetectionRate.toFixed(1)}%</strong>
+              <small>
+                {periodAnomalies} / {history.length} records
+              </small>
+            </article>
+          </div>
         </div>
+        <p className="range-details">
+          Showing {timeRange} hours <span aria-hidden="true">·</span> {history.length} records
+        </p>
+      </section>
 
-        <h2>CPU History + Anomalies</h2>
-        <Line data={cpuChart} />
-      </div>
+      <section className="dashboard-panel chart-panel chart-panel--cpu" aria-labelledby="cpu-history-heading">
+        <h2 className="dashboard-panel__heading" id="cpu-history-heading">
+          CPU History + Anomalies
+        </h2>
+        <div className="chart-panel__plot">
+          <Line data={cpuChart} options={cpuChartOptions} />
+        </div>
+      </section>
 
-      <div
-        style={{
-          background: "white",
-          marginTop: "20px",
-          padding: "20px",
-          borderRadius: "10px",
-        }}
-      >
-        <h2>RAM History</h2>
-        <Line data={ramChart} />
-      </div>
+      <section className="dashboard-panel chart-panel chart-panel--ram" aria-labelledby="ram-history-heading">
+        <h2 className="dashboard-panel__heading" id="ram-history-heading">
+          RAM History
+        </h2>
+        <div className="chart-panel__plot">
+          <Line data={ramChart} options={ramChartOptions} />
+        </div>
+      </section>
 
-      <div
-        style={{
-          background: "white",
-          marginTop: "20px",
-          padding: "20px",
-          borderRadius: "10px",
-        }}
-      >
-        <h2>LOAD History</h2>
-        <Line data={loadChart} />
-      </div>
-
-      <div
-        style={{
-          background: "white",
-          marginTop: "20px",
-          padding: "20px",
-          borderRadius: "10px",
-        }}
-      ></div>
+      <section className="dashboard-panel chart-panel chart-panel--load" aria-labelledby="load-history-heading">
+        <h2 className="dashboard-panel__heading" id="load-history-heading">
+          LOAD History
+        </h2>
+        <div className="chart-panel__plot">
+          <Line data={loadChart} options={loadChartOptions} />
+        </div>
+      </section>
     </div>
   );
 }

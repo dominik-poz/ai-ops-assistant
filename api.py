@@ -5,7 +5,9 @@
 # Description: FastAPI service for AI Cloud Operations Assistant
 # 
 # Inputs: Refer to the API endpoints for input parameters.
+#
 # Outputs: Refer to the API endpoints for output structure.
+#
 # Activation: Run the FastAPI server using `uvicorn api:app --host 0.0.0.0 --port 8080` 
 #             and access the endpoints via HTTP requests.
 #
@@ -450,13 +452,13 @@ def summary(hours: int = Query(default=24, ge=1)):
 
 @app.get("/anomalies")
 def anomalies(limit: int = Query(default=1000, ge=1, le=5000)):
-    """Return severe anomalies sorted by score."""
+    """Return severe anomalies sorted by timestamp."""
 
     def operation(conn, cursor):
         cursor.execute("""
             SELECT *
             FROM anomalies
-            ORDER BY score ASC
+            ORDER BY timestamp DESC
             LIMIT ?
         """, (limit,))
 
