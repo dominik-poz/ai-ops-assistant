@@ -1,4 +1,4 @@
-# AI Ops Assistant
+# MES AI Ops Assistant
 
 Personal AIOps platform for infrastructure monitoring, anomaly detection, and AI-assisted Root Cause Analysis powered by local LLMs.
 

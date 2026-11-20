@@ -238,7 +238,8 @@ export default function App() {
           color: chartLabelColor,
           maxTicksLimit:
             timeRange === 72 ? 3 : timeRange >= 168 ? 7 : timeRange <= 24 ? 6 : 8,
-          maxRotation: 0,
+          minRotation: 45,
+          maxRotation: 45,
           font: { size: 12, weight: 600 },
         },
       },
@@ -285,7 +286,7 @@ export default function App() {
       <header className="dashboard-brand">
         <div className="dashboard-brand__copy">
           <h1 className="dashboard-brand__title">
-            AI Cloud Operations <span>Assistant</span>
+            MES AI Ops <span>Assistant</span>
           </h1>
           <p className="dashboard-brand__byline">
            -- by Dom --

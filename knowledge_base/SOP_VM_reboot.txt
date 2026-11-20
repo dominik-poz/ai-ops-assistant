@@ -1,0 +1,38 @@
+STANDARD OPERATING PROCEDURE for EMERGENCY VM REBOOT
+
+INCIDENT: VM_EMERGENCY_REBOOT
+
+DESCRIPTION
+
+Linux virtual machine is unresponsive, severely degraded, or requires an immediate reboot to restore service availability.
+
+POSSIBLE CAUSES
+
+System resource exhaustion
+Kernel hang or OS instability
+Critical application failure
+Unresponsive services
+Failed system update
+Network failure
+Infrastructure or virtualization platform issue
+
+VERIFICATION STEPS
+
+Verify SSH or console access.
+Check system health.
+Review system logs.
+Identify impacted services.
+Confirm that recovery without reboot is not possible.
+
+RECOMMENDED ACTIONS
+
+Notify stakeholders about the emergency reboot.
+Gracefully stop critical applications if possible.
+Reboot the VM: sudo reboot
+If the VM is unresponsive, reboot it from the cloud or virtualization console.
+Verify system and application health after reboot.
+Monitor logs for recurring issues.
+
+SEVERITY
+
+CRITICAL

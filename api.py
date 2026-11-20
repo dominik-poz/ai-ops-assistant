@@ -1,5 +1,5 @@
 # ==========================================================
-# AI Ops Assistant
+# MES AI Ops Assistant
 # File: api.py
 #
 # Description:
@@ -20,14 +20,21 @@ from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import HTTPException
 
-from train_model import DB_FILE
+from pydantic import BaseModel, Field
+from root_cause import analyze
+
+class RCARequest(BaseModel):
+    description: str = Field(
+        min_length=1,
+        max_length=2000
+    )
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Header
 app = FastAPI(
-    title="AI Cloud Operations Assistant",
+    title="MES AI Ops Assistant",
     description="Infrastructure Monitoring and AI Operations API",
     version="1.0.0"
 )
@@ -261,7 +268,7 @@ def root():
     """Return basic API metadata."""
 
     return {
-        "application": "AI Cloud Operations Assistant",
+        "application": "MES AI Ops Assistant",
         "version": "1.0.0",
         "status": "running"
     }
@@ -523,7 +530,7 @@ def anomalies_count():
 
 
 # =========================
-# AI DEMO ENDPOINT
+# AI ENDPOINTS
 # =========================
 # Lightweight natural-language access to monitoring data.
 
@@ -581,3 +588,23 @@ User question:
             }
 
     return with_db_cursor(operation)
+
+#RAG Root Cause Analysis endpoint
+@app.post("/root-cause")
+def root_cause(request: RCARequest):
+
+    try:
+        return analyze(
+            request.description
+        )
+
+    except Exception as e:
+
+        logger.error(
+            f"RCA error: {e}"
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Root Cause Analysis unavailable"
+        )

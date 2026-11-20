@@ -1,5 +1,5 @@
 # ==========================================================
-# AI Ops Assistant
+# MES AI Ops Assistant
 # File: train_model.py
 #
 # Description:
