@@ -55,7 +55,7 @@ app.add_middleware(
 # AI HELPERS
 # =========================
 
-# Model: llama3.2 // 100 character prediction limit // 60s timeout
+# Model: llama3.2 // 200 character prediction limit // 60s timeout
 def ask_ollama(prompt):
     response = requests.post(
         "http://localhost:11434/api/generate",
@@ -63,7 +63,7 @@ def ask_ollama(prompt):
             "model": "llama3.2",
             "prompt": prompt,
             "stream": False,
-            "options": {"num_predict": 100}
+            "options": {"num_predict": 200}
         },
         timeout=60
     )

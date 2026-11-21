@@ -1,0 +1,39 @@
+STANDARD OPERATING PROCEDURE for MEDIUM LOAD
+
+INCIDENT: MEDIUM_LOAD
+
+SEVERITY: MEDIUM
+
+LOAD RANGE: 2-5
+
+KEYWORDS:
+medium load
+moderate system load
+elevated load
+increased workload
+resource usage above baseline
+
+DESCRIPTION
+Moderately elevated system load detected. System load is above the normal operating baseline but has not reached a critical level.
+
+POSSIBLE CAUSES
+- Increased application activity
+- Scheduled background jobs
+- Moderate CPU utilization
+- Temporary I/O contention
+- Multiple active processes
+
+VERIFICATION STEPS
+1. Run: uptime
+2. Run: top
+3. Run: iostat
+4. Review CPU and memory utilization
+5. Check active processes and scheduled jobs
+
+RECOMMENDED ACTIONS
+- Monitor system load trends
+- Review resource-intensive processes
+- Verify scheduled tasks and batch jobs
+- Investigate growing resource consumption
+- Prepare for scaling if load continues to increase
+

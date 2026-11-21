@@ -9,7 +9,14 @@
 # Version: 1.0.0
 # ==========================================================
 
+from pickle import load
+
+from json import load
+
+from joblib import disk
 import chromadb
+from pyparsing import results
+from pyparsing import results
 import requests
 
 from rag_utils import get_embedding
@@ -31,7 +38,7 @@ def analyze(metrics_description: str):
 
     results = collection.query(
         query_embeddings=[embedding],
-        n_results=3
+        n_results=5
     )
 
     sops = "\n\n---\n\n".join(
@@ -40,31 +47,33 @@ def analyze(metrics_description: str):
     matched_incident = results["ids"][0][0]
 
     prompt = f"""
-You are an experienced MES Reliability Engineer.
+You are a Senior Site Reliability Engineer.
 
-Current metrics:
+Analysis Context:
 
 {metrics_description}
 
-Relevant SOPs:
+Knowledge Base Matches:
 
 {sops}
 
 Instructions:
+- Detected Severity Labels:
+- Severity labels provided in Analysis Context must be considered authoritative.
+- Prioritize them over SOP titles when determining the root cause.
+- Determine ONE most likely root cause.
+- Use all retrieved SOPs as supporting evidence.
+- Do not provide multiple independent diagnoses.
+- Select the strongest explanation.
+- Explain your reasoning briefly.
 
-- Base your answer ONLY on the retrieved SOP and metrics.
-- Do not invent causes not mentioned in the SOP.
-- If confidence is low, explicitly say so.
-- Prefer causes listed in the SOP.
-- Keep the answer concise.
-
-Format:
+Return exactly this format:
 
 Probable Cause:
-<one sentence>
+<cause>
 
 Confidence:
-<number 0-100>
+<0-100>
 
 Recommended Actions:
 - action 1
@@ -87,6 +96,7 @@ Recommended Actions:
     analysis = response.json()["response"]
 
     return {
-    "matched_incidents": results["ids"][0],
-    "analysis": analysis
+        "matched_incidents": results["ids"][0],
+        "analysis": analysis,
+        "analysis_context": metrics_description
     }

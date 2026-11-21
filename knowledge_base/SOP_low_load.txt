@@ -1,0 +1,38 @@
+STANDARD OPERATING PROCEDURE for LOW LOAD
+
+INCIDENT: LOW_LOAD
+
+SEVERITY: LOW
+
+LOAD RANGE: 0-2
+
+KEYWORDS:
+low load
+idle system
+underutilized server
+low system utilization
+minimal workload
+
+DESCRIPTION
+Low system load detected. The server is operating well below its resource capacity and no performance issues are currently observed.
+
+POSSIBLE CAUSES
+- Low incoming traffic
+- Reduced application activity
+- Completed background jobs
+- Off-peak operating hours
+- Underutilized infrastructure resources
+
+VERIFICATION STEPS
+1. Run: uptime
+2. Run: top
+3. Review CPU and memory utilization
+4. Verify current traffic levels
+5. Compare load values with historical baselines
+
+RECOMMENDED ACTIONS
+- No immediate action required
+- Continue monitoring system utilization
+- Verify expected business activity levels
+- Review resource allocation and capacity planning
+- Consider infrastructure optimization if low utilization persists

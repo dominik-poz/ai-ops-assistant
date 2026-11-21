@@ -1,0 +1,36 @@
+STANDARD OPERATING PROCEDURE for MEDIUM CPU
+
+INCIDENT: MEDIUM_CPU
+
+SEVERITY: MEDIUM
+
+CPU RANGE: 50-80%
+
+KEYWORDS:
+medium cpu
+moderate cpu utilization
+elevated cpu
+
+DESCRIPTION
+Moderately elevated CPU utilization detected. CPU usage is above the normal operating baseline but has not yet reached a critical level.
+
+POSSIBLE CAUSES
+- Increased application activity
+- Scheduled maintenance or batch jobs
+- Recent deployment with higher resource consumption
+- Elevated incoming traffic
+- Multiple resource-intensive processes running simultaneously
+
+VERIFICATION STEPS
+1. Run: top
+2. Identify the top CPU-consuming processes
+3. Review application and system logs
+4. Verify recent deployments or configuration changes
+5. Check scheduled jobs and background tasks
+
+RECOMMENDED ACTIONS
+- Monitor CPU utilization trends
+- Investigate high-resource processes
+- Review recent application changes
+- Optimize resource-intensive workloads
+- Prepare for scaling if CPU usage continues to increase

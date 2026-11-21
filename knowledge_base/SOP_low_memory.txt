@@ -1,0 +1,41 @@
+STANDARD OPERATING PROCEDURE for LOW MEMORY
+
+INCIDENT: LOW_MEMORY
+
+SEVERITY: LOW
+
+MEMORY USAGE RANGE: 0-60%
+
+THIS SOP APPLIES ONLY TO LOW MEMORY UTILIZATION EVENTS.
+
+KEYWORDS:
+low memory
+low memory utilization
+available memory
+idle system
+underutilized resources
+memory below baseline
+
+DESCRIPTION
+Low memory utilization detected. Memory consumption is below the expected operating baseline and the system has sufficient available resources.
+
+POSSIBLE CAUSES
+- Low application workload
+- Reduced user activity
+- Completed batch processing tasks
+- Idle services or applications
+- Efficient resource utilization
+
+VERIFICATION STEPS
+1. Run: free -h
+2. Review overall memory utilization
+3. Check active applications and services
+4. Verify expected application activity levels
+5. Compare current usage with historical trends
+
+RECOMMENDED ACTIONS
+- No immediate action required
+- Continue monitoring memory utilization
+- Verify expected business activity and traffic levels
+- Review infrastructure resource allocation
+- Consider resource optimization if memory usage remains consistently low

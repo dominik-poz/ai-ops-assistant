@@ -2,6 +2,16 @@ STANDARD OPERATING PROCEDURE for HIGH CPU
 
 INCIDENT: HIGH_CPU
 
+SEVERITY: HIGH
+
+CPU RANGE: ABOVE 80%
+
+KEYWORDS:
+high cpu
+cpu saturation
+critical cpu
+resource exhaustion
+
 DESCRIPTION
 High CPU utilization detected.
 
@@ -24,6 +34,3 @@ RECOMMENDED ACTIONS
 - Kill runaway process
 - Reduce workload
 - Scale compute resources
-
-SEVERITY
-HIGH

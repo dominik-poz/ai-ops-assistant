@@ -2,6 +2,18 @@ STANDARD OPERATING PROCEDURE for HIGH LOAD
 
 INCIDENT: HIGH_LOAD
 
+SEVERITY: HIGH
+
+LOAD RANGE: ABOVE 5
+
+KEYWORDS:
+high load
+load saturation
+critical load
+resource contention
+system bottleneck
+overloaded server
+
 DESCRIPTION
 System load is significantly above normal.
 
@@ -21,6 +33,3 @@ RECOMMENDED ACTIONS
 - Reduce workload
 - Investigate bottlenecks
 - Restart problematic services
-
-SEVERITY
-MEDIUM

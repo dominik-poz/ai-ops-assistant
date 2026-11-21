@@ -1,0 +1,41 @@
+STANDARD OPERATING PROCEDURE for MEDIUM MEMORY
+
+INCIDENT: MEDIUM_MEMORY
+
+SEVERITY: MEDIUM
+
+MEMORY USAGE RANGE: 60-85%
+
+THIS SOP APPLIES ONLY TO MODERATE MEMORY UTILIZATION EVENTS.
+
+KEYWORDS:
+medium memory
+moderate memory utilization
+elevated memory usage
+growing memory consumption
+increased memory usage
+memory above baseline
+
+DESCRIPTION
+Moderately elevated memory utilization detected. Memory usage is above the normal operating baseline but system stability is not currently at risk.
+
+POSSIBLE CAUSES
+- Increased application workload
+- Growing application cache
+- Temporary memory-intensive operations
+- Increased database activity
+- Multiple applications consuming memory simultaneously
+
+VERIFICATION STEPS
+1. Run: free -h
+2. Run: ps aux --sort=-%mem
+3. Identify the highest memory-consuming processes
+4. Review application memory usage trends
+5. Check for recent deployments or configuration changes
+
+RECOMMENDED ACTIONS
+- Monitor memory utilization trends
+- Review memory consumption of major processes
+- Verify cache configuration and growth rates
+- Investigate unusual application behavior
+- Plan resource scaling if memory usage continues to increase

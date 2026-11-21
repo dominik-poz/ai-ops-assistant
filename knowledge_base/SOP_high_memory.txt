@@ -2,6 +2,21 @@ STANDARD OPERATING PROCEDURE for HIGH MEMORY
 
 INCIDENT: HIGH_MEMORY
 
+SEVERITY: HIGH
+
+MEMORY USAGE RANGE: ABOVE 85%
+
+THIS SOP APPLIES ONLY TO HIGH MEMORY UTILIZATION EVENTS.
+
+KEYWORDS:
+high memory
+critical memory utilization
+memory saturation
+memory pressure
+memory leak
+out of memory risk
+resource exhaustion
+
 DESCRIPTION
 High memory consumption detected.
 
@@ -22,6 +37,3 @@ RECOMMENDED ACTIONS
 - Clear cache
 - Investigate memory leak
 - Increase available memory
-
-SEVERITY
-HIGH

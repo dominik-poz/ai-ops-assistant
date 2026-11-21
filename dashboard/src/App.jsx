@@ -25,9 +25,19 @@ ChartJS.register(
   Legend,
 );
 
+function formatMetric(value, digits = 0) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toFixed(digits) : "0";
+}
+
+function formatSopName(value) {
+  const name = String(value).split(/[\\/]/).pop() || "";
+  return name.replace(/\.txt$/i, "");
+}
+
 export default function App() {
   // API base URL and polling settings.
-  const API = "http://89.168.126.166:8080";
+  const API = "/api";
   const TIME_RANGE_OPTIONS = [1, 6, 24, 72, 168];
 
   const [timeRange, setTimeRange] = useState(24);
@@ -42,6 +52,11 @@ export default function App() {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // RAG
+  const [rcaResult, setRcaResult] = useState(null);
+  const [loadingRca, setLoadingRca] = useState(false);
+  const [rcaSnapshot, setRcaSnapshot] = useState(null);
 
   // Fetch the AI response for a user query.
   async function askAI() {
@@ -58,6 +73,65 @@ export default function App() {
       setAnswer("Unable to contact AI service.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  // Determine the severity level of a metric based on its value.
+  function getCpuSeverity(cpu) {
+    if (cpu < 50) return "LOW_CPU";
+    if (cpu < 80) return "MEDIUM_CPU";
+    return "HIGH_CPU";
+  }
+
+  function getMemorySeverity(memory) {
+    if (memory < 60) return "LOW_MEMORY";
+    if (memory < 85) return "MEDIUM_MEMORY";
+    return "HIGH_MEMORY";
+  }
+
+  function getDiskSeverity(disk) {
+    if (disk < 70) return "LOW_DISK";
+    if (disk < 90) return "MEDIUM_DISK";
+    return "HIGH_DISK";
+  }
+
+  function getLoadSeverity(load) {
+    if (load < 2) return "LOW_LOAD";
+    if (load < 5) return "MEDIUM_LOAD";
+    return "HIGH_LOAD";
+  }
+
+  // Fetch the root cause analysis for the latest anomaly.
+  async function analyzeRca() {
+    try {
+      setLoadingRca(true);
+      const snapshot = {
+        cpu: formatMetric(metrics?.cpu),
+        memory: formatMetric(metrics?.memory),
+        disk: formatMetric(metrics?.disk),
+        load: formatMetric(metrics?.load, 2),
+      };
+      setRcaSnapshot(snapshot);
+
+      const response = await axios.post(
+        `${API}/root-cause`,
+        {
+          description: `
+          CPU Usage: ${snapshot.cpu}% (${getCpuSeverity(snapshot.cpu)})
+
+          Memory Usage: ${snapshot.memory}% (${getMemorySeverity(snapshot.memory)})
+
+          Disk Usage: ${snapshot.disk}% (${getDiskSeverity(snapshot.disk)})
+
+          Load Average: ${snapshot.load} (${getLoadSeverity(snapshot.load)})
+          `,
+        },
+      );
+      setRcaResult(response.data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingRca(false);
     }
   }
 
@@ -294,6 +368,17 @@ export default function App() {
         </div>
       </header>
 
+      <section className="dashboard-panel" aria-labelledby="project-heading">
+        <h2 className="dashboard-panel__heading" id="project-heading">
+          Project Overview
+        </h2>
+        <div className="overview-grid"> <p>MES AI Ops Assistant is a personal AIOps platform 
+          that monitors infrastructure, detects anomalies, and helps investigate root causes 
+          before small issues become 3 AM surprises. Powered by FastAPI, React, and local LLMs 
+          via Ollama, it combines traditional monitoring with AI-assisted operational intelligence..</p> 
+        </div>
+      </section>
+
       <section
         className="health-card"
         data-status={health?.status?.toLowerCase() || "loading"}
@@ -364,11 +449,97 @@ export default function App() {
             placeholder="Ask AI about CPU, anomalies, health, etc..."
             onChange={(e) => setQuestion(e.target.value)}
           />
-          <button onClick={askAI} disabled={loading}>
-            {loading ? "🤖 Ask AI..." : "🤖 Ask AI"}
+          <button 
+          className="ai-panel-btn rag-panel__action"
+          onClick={askAI} disabled={loading}>
+            {loading ? "🤖 Processing..." : "🤖 Ask AI"}
           </button>
         </div>
-        {answer && <div className="ai-answer">{answer}</div>}
+        {answer && <div className="ai-answer">{answer}</div>}    
+      </section>
+
+
+      <section
+        className="dashboard-panel ai-panel rag-panel"
+        aria-labelledby="rag-ai-heading"
+      >
+        <h2 className="dashboard-panel__heading" id="rag-ai-heading">
+          🤖 Root Cause Analysis (RAG)
+        </h2>
+
+        <button
+          className="ai-panel-btn rag-panel__action"
+          onClick={analyzeRca}
+          disabled={loadingRca}
+        >
+          {loadingRca ? "🤖 Analyzing..." : "🤖 Analyze Current System"}
+        </button>
+
+        {rcaResult && (
+          <article className="rag-result">
+            <h3 className="rag-result__title">Root Cause Analysis</h3>
+
+            <div className="rag-result__section rag-anomaly">
+              <div className="rag-anomaly__heading">
+                <span className="rag-anomaly__badge">Analysis Context</span>
+              </div>
+
+              <table className="rag-metrics" aria-label="Detected anomaly metrics">
+                <thead>
+                  <tr>
+                    <th scope="col">Metric</th>
+                    <th scope="col">Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="rag-metric--cpu">
+                    <th scope="row">CPU</th>
+                    <td>
+                      {rcaSnapshot?.cpu ?? formatMetric(metrics?.cpu)}
+                      <span>%</span>
+                    </td>
+                  </tr>
+                  <tr className="rag-metric--memory">
+                    <th scope="row">Memory</th>
+                    <td>
+                      {rcaSnapshot?.memory ?? formatMetric(metrics?.memory)}
+                      <span>%</span>
+                    </td>
+                  </tr>
+                  <tr className="rag-metric--disk">
+                    <th scope="row">Disk</th>
+                    <td>
+                      {rcaSnapshot?.disk ?? formatMetric(metrics?.disk)}
+                      <span>%</span>
+                    </td>
+                  </tr>
+                  <tr className="rag-metric--load">
+                    <th scope="row">Load</th>
+                    <td>{rcaSnapshot?.load ?? formatMetric(metrics?.load, 2)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {rcaResult.matched_incidents?.length > 0 && (
+              <div className="rag-result__section">
+                <h4>Matched SOPs</h4>
+                <ul className="rag-result__matches">
+                  {rcaResult.matched_incidents.map((incident) => (
+                    <li key={incident}>
+                      {formatSopName(incident)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="rag-result__section">
+              <h4>Analysis</h4>
+              <div className="rag-result__analysis">{rcaResult.analysis}</div>
+            </div>
+          </article>
+        )}
       </section>
 
       <section
@@ -420,7 +591,7 @@ export default function App() {
 
       <section className="dashboard-panel chart-panel chart-panel--cpu" aria-labelledby="cpu-history-heading">
         <h2 className="dashboard-panel__heading" id="cpu-history-heading">
-          CPU History + Anomalies
+          CPU History + Anomalies (Isolation Forest ML model)
         </h2>
         <div className="chart-panel__plot">
           <Line data={cpuChart} options={cpuChartOptions} />

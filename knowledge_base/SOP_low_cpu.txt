@@ -1,0 +1,37 @@
+STANDARD OPERATING PROCEDURE for LOW CPU
+
+INCIDENT: LOW_CPU
+
+SEVERITY: LOW
+
+CPU RANGE: 0-50%
+
+KEYWORDS:
+low cpu
+low utilization
+idle system
+underutilized resources
+
+DESCRIPTION
+Low CPU utilization detected. System CPU usage is below the expected operating baseline.
+
+POSSIBLE CAUSES
+- Low application activity
+- Reduced incoming traffic
+- Off-peak operating hours
+- Completed batch processing
+- Idle or underutilized resources
+
+VERIFICATION STEPS
+1. Run: top
+2. Confirm overall CPU utilization
+3. Review application activity levels
+4. Verify traffic and request volume
+5. Check if scheduled jobs have completed successfully
+
+RECOMMENDED ACTIONS
+- No immediate action required
+- Continue monitoring resource usage
+- Verify expected business activity levels
+- Review capacity allocation
+- Consider resource optimization if utilization remains consistently low

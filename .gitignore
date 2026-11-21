@@ -26,3 +26,6 @@ Thumbs.db
 
 # ChromaDB
 chroma_db/
+
+# Others
+DEPLOYMENT.md
