@@ -135,28 +135,31 @@ export default function App() {
     }
   }
 
-  // Load the latest health, metric and anomaly data for the selected time window.
-  async function loadData() {
+  // Load both live and historical data from the API.
+  async function loadLiveData() {
     try {
-      const [
-        healthRes,
-        metricsRes,
-        anomaliesRes,
-        historyRes,
-        latestAnomaliesRes,
-        overviewRes,
-      ] = await Promise.all([
+      const [healthRes, metricsRes, anomaliesCountRes] = await Promise.all([
         axios.get(`${API}/health`),
         axios.get(`${API}/metrics/latest`),
         axios.get(`${API}/anomalies/count`),
+      ]);
+
+      setHealth(healthRes.data);
+      setMetrics(metricsRes.data);
+      setAnomalies(anomaliesCountRes.data);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function loadHistoricalData() {
+    try {
+      const [historyRes, latestAnomaliesRes, overviewRes] = await Promise.all([
         axios.get(`${API}/metrics/history_by_hours?hours=${timeRange}`),
         axios.get(`${API}/anomalies?limit=100`),
         axios.get(`${API}/overview?hours=${timeRange}`),
       ]);
 
-      setHealth(healthRes.data);
-      setMetrics(metricsRes.data);
-      setAnomalies(anomaliesRes.data);
       setHistory(historyRes.data);
       setLatestAnomalies(latestAnomaliesRes.data);
       setOverview(overviewRes.data);
@@ -165,12 +168,22 @@ export default function App() {
     }
   }
 
+  // Initial data load and periodic refresh of live data.
   useEffect(() => {
-    loadData();
+    loadLiveData();
+    loadHistoricalData();
 
-    const timer = setInterval(loadData, 5000);
+    const timer = setInterval(() => {
+      loadLiveData();
+    }, 5000);
+
     return () => clearInterval(timer);
-  }, [timeRange]);
+  }, []);
+
+  useEffect(() => {
+  loadHistoricalData();
+}, [timeRange]);
+
 
   const formatTimestamp = (timestamp, includeTime = false) => {
     const match = timestamp?.match(
@@ -419,7 +432,9 @@ export default function App() {
         <article className="metric-card metric-card--load">
           <div className="metric-card__label">LOAD</div>
           <div className="metric-card__value">
-            {metrics?.load.toFixed(2) || 0}
+            {metrics?.load != null
+            ? metrics.load.toFixed(2)
+            : "0.00"}
           </div>
           <div className="metric-card__caption">System load</div>
         </article>

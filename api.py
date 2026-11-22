@@ -36,7 +36,10 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="MES AI Ops Assistant",
     description="Infrastructure Monitoring and AI Operations API",
-    version="1.0.0"
+    version="1.0.0",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None
 )
 
 # Middleware for CORS// limit access to specific origins
@@ -63,7 +66,10 @@ def ask_ollama(prompt):
             "model": "llama3.2",
             "prompt": prompt,
             "stream": False,
-            "options": {"num_predict": 200}
+             "options": {
+                "temperature": 0.1,
+                "num_predict": 80
+            }
         },
         timeout=60
     )
@@ -540,10 +546,12 @@ def ask_ai(question: str = Query(...,min_length=1, max_length=1000)):
 
     def operation(conn, cursor):
 
+        # Fetch the latest metrics, 24-hour summary, and total anomaly count for context.
         latest = get_latest_metric(cursor)
         summary = get_recent_metric_summary(cursor, hours=24)
         total_anomalies = get_anomaly_count(cursor)
-        
+
+        # If no specific metric is mentioned, provide a summary of the current state.
         if not latest:
             return {
                 "answer": "No metrics available."
@@ -553,22 +561,25 @@ def ask_ai(question: str = Query(...,min_length=1, max_length=1000)):
                 "answer": "Not enough historical data available."
             }
 
+        # Build a prompt for the AI model with the current metrics and the user's question.
         prompt = f"""
 You are an AI Operations Assistant.
 
-CPU: {latest['cpu']}%
-Memory: {latest['memory']}%
-Disk: {latest['disk']}%
-Load: {latest['load']}
+Current metrics:
+CPU={latest['cpu']}%
+Memory={latest['memory']}%
+Disk={latest['disk']}%
+Load={latest['load']}
 
-Average CPU: {summary['avg_cpu']:.2f}%
-Maximum CPU: {summary['max_cpu']:.2f}%
-Average Memory: {summary['avg_memory']:.2f}%
-Total anomalies detected: {total_anomalies}
-Anomalies in last 24h: {summary['anomaly_count']}
+24h summary:
+Avg CPU={summary['avg_cpu']:.1f}%
+Max CPU={summary['max_cpu']:.1f}%
+Anomalies={summary['anomaly_count']}
 
-User question:
+Question:
 {question}
+
+Answer briefly.
 """
 
         try:
