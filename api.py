@@ -11,7 +11,7 @@
 # Version: 1.0.0
 # ==========================================================
 
-
+import os
 import sqlite3
 import requests
 import logging
@@ -23,6 +23,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from root_cause import analyze
 
+# Root Cause Analysis request model
 class RCARequest(BaseModel):
     description: str = Field(
         min_length=1,
@@ -68,7 +69,7 @@ def ask_ollama(prompt):
             "stream": False,
              "options": {
                 "temperature": 0.1,
-                "num_predict": 80
+                "num_predict": 256
             }
         },
         timeout=60
@@ -83,7 +84,13 @@ def ask_ollama(prompt):
 # =========================
 # Shared SQLite helpers for metric and anomaly access.
 
-DB_FILE = "metrics.db"
+# Database file path can be set via the DB_FILE environment variable.
+DB_FILE = os.getenv(
+    "DB_FILE",
+    "metrics.db"
+)
+
+# Database connection helper with row factory for dictionary-like access.
 def get_connection():
     """Open a SQLite connection with row dictionaries enabled."""
     conn = sqlite3.connect(
@@ -93,7 +100,7 @@ def get_connection():
     conn.row_factory = sqlite3.Row
     return conn
 
-
+# Retrieve the latest metric row from the database.
 def get_latest_metric(cursor):
     """Return the latest metric row."""
     cursor.execute("""
@@ -105,7 +112,7 @@ def get_latest_metric(cursor):
 
     return cursor.fetchone()
 
-
+# Count anomalies for all time or the recent time window.
 def get_anomaly_count(cursor, hours=None):
     """Count anomalies for all time or the recent time window."""
 
@@ -129,6 +136,7 @@ def get_anomaly_count(cursor, hours=None):
 
     return cursor.fetchone()["count"]
 
+# Count severe anomalies in the recent window.
 def get_critical_anomaly_count(
     cursor,
     hours=1,
@@ -150,6 +158,7 @@ def get_critical_anomaly_count(
 
     return cursor.fetchone()["count"]
 
+# Retrieve aggregate CPU, memory, and load statistics for all time or a recent window.
 def get_statistics(cursor, hours=None):
     """Fetch aggregate CPU, memory, and load values."""
 
@@ -196,7 +205,7 @@ def get_statistics(cursor, hours=None):
 
     return cursor.fetchone()
 
-
+# Get the health status based on the recent critical anomaly count.
 def get_health_status(critical_count):
     """Map the recent critical anomaly count to a health state."""
 
@@ -209,11 +218,12 @@ def get_health_status(critical_count):
         return "WARNING"
     return "HEALTHY"
 
-
+# Get a summary snapshot of metrics and anomalies for a given time window.
 def get_summary_snapshot(cursor, hours=None):
-    """Build a reusable stats/anomaly summary for a time window."""
     stats = get_statistics(cursor, hours)
+
     anomaly_count = get_anomaly_count(cursor, hours)
+
     has_metrics = stats["avg_cpu"] is not None
 
     return {
@@ -222,7 +232,7 @@ def get_summary_snapshot(cursor, hours=None):
         "has_metrics": has_metrics,
     }
 
-
+# Run a database operation with a cursor and ensure the connection is closed afterward.
 def with_db_cursor(operation):
     """Run a DB operation with a cursor and always close the connection."""
     conn = get_connection()
@@ -240,22 +250,7 @@ def with_db_cursor(operation):
     finally:
         conn.close()
 
-
-def get_recent_metric_summary(cursor, hours=24):
-    """Return the 24-hour summary for the AI response text."""
-    snapshot = get_summary_snapshot(cursor, hours)
-    stats = snapshot["stats"]
-
-    if stats["avg_cpu"] is None:
-        return None
-
-    return {
-        "avg_cpu": stats["avg_cpu"],
-        "max_cpu": stats["max_cpu"],
-        "avg_memory": stats["avg_memory"],
-        "anomaly_count": snapshot["anomaly_count"],
-    }
-
+# Get the total number of metric records in the database.
 def get_total_records(cursor):
     cursor.execute("""
         SELECT COUNT(*) AS total_records
@@ -269,6 +264,7 @@ def get_total_records(cursor):
 # =========================
 # Service metadata for the app entry point.
 
+# Return basic API metadata.
 @app.get("/")
 def root():
     """Return basic API metadata."""
@@ -285,6 +281,7 @@ def root():
 # =========================
 # Metric read and historical query endpoints.
 
+# Return the most recent metric row.
 @app.get("/metrics/latest")
 def latest_metrics():
     """Return the most recent metric row."""
@@ -301,25 +298,7 @@ def latest_metrics():
 
     return with_db_cursor(operation)
 
-
-@app.get("/metrics/history")
-def metrics_history(limit: int = Query(default=1000,ge=1,le=5000)):
-    """Return recent metrics in descending order."""
-
-    def operation(conn, cursor):
-        cursor.execute("""
-            SELECT *
-            FROM metrics
-            ORDER BY id DESC
-            LIMIT ?
-        """, (limit,))
-
-        rows = cursor.fetchall()
-        return [dict(row) for row in rows]
-
-    return with_db_cursor(operation)
-
-
+# Return historical metrics for the last N hours, limited to a maximum number of records.
 @app.get("/metrics/history_by_hours")
 def history_by_hours(
     hours: int = Query(default=24, ge=1),
@@ -351,6 +330,7 @@ def history_by_hours(
 # =========================
 # Operational health checks based on recent anomalies.
 
+# Return the current health status based on recent critical anomalies.
 @app.get("/health")
 def health():
     """Assess current system health from recent critical anomalies."""
@@ -429,7 +409,7 @@ def stats():
 
     return with_db_cursor(operation)
 
-
+# Get a summary of resource stats and anomaly count for the last N hours.
 @app.get("/summary")
 def summary(hours: int = Query(default=24, ge=1)):
     """Return resource stats and anomaly count for the last N hours."""
@@ -475,7 +455,7 @@ def anomalies(limit: int = Query(default=1000, ge=1, le=5000)):
 
     return with_db_cursor(operation)
 
-
+# Get the most recent anomaly record from the database.
 @app.get("/anomalies/latest")
 def latest_anomaly():
     """Return the most recent anomaly record."""
@@ -499,7 +479,7 @@ def latest_anomaly():
 
     return with_db_cursor(operation)
 
-
+# Get the strongest anomaly by score from the database.
 @app.get("/anomaly/top")
 def top_anomaly():
     """Return the strongest anomaly by score."""
@@ -523,7 +503,7 @@ def top_anomaly():
 
     return with_db_cursor(operation)
 
-
+# Get the total number of anomalies in the database.
 @app.get("/anomalies/count")
 def anomalies_count():
     """Return the total anomaly count."""
@@ -541,58 +521,78 @@ def anomalies_count():
 # Lightweight natural-language access to monitoring data.
 
 @app.get("/ask")
-# Limit the question length to 1000 characters to prevent abuse and ensure prompt processing.
-def ask_ai(question: str = Query(...,min_length=1, max_length=1000)):
+def ask_ai(
+    question: str = Query(..., min_length=1, max_length=1000),
+    hours: int = Query(default=24, ge=1)
+):
+    """Ask the AI assistant about the monitored infrastructure."""
 
     def operation(conn, cursor):
 
-        # Fetch the latest metrics, 24-hour summary, and total anomaly count for context.
         latest = get_latest_metric(cursor)
-        summary = get_recent_metric_summary(cursor, hours=24)
-        total_anomalies = get_anomaly_count(cursor)
 
-        # If no specific metric is mentioned, provide a summary of the current state.
         if not latest:
             return {
                 "answer": "No metrics available."
             }
-        if summary is None:
+
+        snapshot = get_summary_snapshot(cursor, hours)
+
+        if not snapshot["has_metrics"]:
             return {
                 "answer": "Not enough historical data available."
             }
 
-        # Build a prompt for the AI model with the current metrics and the user's question.
+        stats = snapshot["stats"]
+        anomaly_count = snapshot["anomaly_count"]
+
         prompt = f"""
 You are an AI Operations Assistant.
 
-Current metrics:
-CPU={latest['cpu']}%
-Memory={latest['memory']}%
-Disk={latest['disk']}%
-Load={latest['load']}
+DATA:
+{{
+  "period_hours": {hours},
+  "current_metrics": {{
+    "cpu": {latest['cpu']},
+    "memory": {latest['memory']},
+    "disk": {latest['disk']},
+    "load": {latest['load']}
+  }},
+  "summary": {{
+    "avg_cpu": {stats['avg_cpu']:.2f},
+    "max_cpu": {stats['max_cpu']:.2f},
+    "avg_memory": {stats['avg_memory']:.2f},
+    "max_memory": {stats['max_memory']:.2f},
+    "avg_load": {stats['avg_load']:.2f},
+    "max_load": {stats['max_load']:.2f},
+    "anomalies": {anomaly_count}
+  }}
+}}
 
-24h summary:
-Avg CPU={summary['avg_cpu']:.1f}%
-Max CPU={summary['max_cpu']:.1f}%
-Anomalies={summary['anomaly_count']}
-
-Question:
+QUESTION:
 {question}
 
-Answer briefly.
+RULES:
+- Use only the values from DATA.
+- Never change numeric values.
+- Never invent anomaly counts.
+- Never mention a different period than period_hours.
+- If DATA says anomalies=306, answer with 306.
+- Keep the answer short.
+- Do not explain your reasoning.
 """
 
         try:
             answer = ask_ollama(prompt)
 
             return {
-                "answer": answer
+                "answer": answer.strip(),
+                "hours_used": hours
+
             }
 
         except Exception as e:
-            logger.error(
-                f"Ollama error: {e}"
-            )
+            logger.error(f"Ollama error: {e}")
 
             return {
                 "answer": "AI service is temporarily unavailable."
@@ -600,7 +600,7 @@ Answer briefly.
 
     return with_db_cursor(operation)
 
-#RAG Root Cause Analysis endpoint
+# Root Cause Analysis endpoint using the provided description to analyze potential causes of issues.
 @app.post("/root-cause")
 def root_cause(request: RCARequest):
 

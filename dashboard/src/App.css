@@ -410,7 +410,7 @@
   margin-top: 24px;
   padding: 22px;
   text-align: left;
-  background: #fff;
+  background: #ffffff;
   border: 1px solid #e8ebf1;
   border-radius: 16px;
   box-shadow: 0 6px 20px rgba(30, 52, 86, 0.06);
@@ -435,6 +435,13 @@
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.ai-context {
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .ai-input-row input {

@@ -1,3 +1,23 @@
+// ==========================================================
+// MES AI Ops Assistant
+// File: App.jsx
+//
+// Description:
+// Main React dashboard for infrastructure monitoring,
+// anomaly visualization, AI-powered operational insights,
+// and Root Cause Analysis (RAG).
+//
+// Features:
+// - Real-time infrastructure monitoring
+// - Anomaly detection visualization
+// - AI Assistant (Ollama / Llama 3.2)
+// - Root Cause Analysis (RAG)
+// - Interactive historical metrics dashboards
+//
+// Author: Dominik Dembicki
+// Version: 1.0.0
+// ==========================================================
+
 import { useEffect, useState } from "react";
 import axios from "axios";
 import "./App.css";
@@ -24,6 +44,7 @@ ChartJS.register(
   Tooltip,
   Legend,
 );
+
 
 function formatMetric(value, digits = 0) {
   const number = Number(value);
@@ -63,9 +84,13 @@ export default function App() {
     try {
       setLoading(true);
 
-      const response = await axios.get(
-        `${API}/ask?question=${encodeURIComponent(question)}`,
-      );
+    // Send a GET request to the API with the user's question and selected time range.  
+    const response = await axios.get(`${API}/ask`, {
+      params: {
+        question,
+        hours: timeRange,
+      },
+    });
 
       setAnswer(response.data.answer);
     } catch (err) {
@@ -226,6 +251,10 @@ export default function App() {
     ...extraOptions,
   });
 
+// =========================
+// CHARTS 
+// =========================
+
   const cpuChart = {
     labels,
     datasets: [
@@ -362,6 +391,10 @@ export default function App() {
     history.length > 0 ? (periodAnomalies / history.length) * 100 : 0;
 
   return (
+
+// =========================
+// HTML Structure and Layout 
+// =========================
     <div
       style={{
         fontFamily: "Arial",
@@ -452,27 +485,6 @@ export default function App() {
           <div className="metric-card__caption">Detected anomalies</div>
         </article>
       </section>
-
-      <section className="dashboard-panel ai-panel" aria-labelledby="ask-ai-heading">
-        <h2 className="dashboard-panel__heading" id="ask-ai-heading">
-          🤖 Ask AI (Llama 3.2 by Ollama)
-        </h2>
-        <div className="ai-input-row">
-          <input
-            type="text"
-            value={question}
-            placeholder="Ask AI about CPU, anomalies, health, etc..."
-            onChange={(e) => setQuestion(e.target.value)}
-          />
-          <button 
-          className="ai-panel-btn rag-panel__action"
-          onClick={askAI} disabled={loading}>
-            {loading ? "🤖 Processing..." : "🤖 Ask AI"}
-          </button>
-        </div>
-        {answer && <div className="ai-answer">{answer}</div>}    
-      </section>
-
 
       <section
         className="dashboard-panel ai-panel rag-panel"
@@ -602,6 +614,29 @@ export default function App() {
         <p className="range-details">
           Showing {timeRange} hours <span aria-hidden="true">·</span> {history.length} records
         </p>
+      </section>
+
+      <section className="dashboard-panel ai-panel" aria-labelledby="ask-ai-heading">
+        <h2 className="dashboard-panel__heading" id="ask-ai-heading">
+          🤖 Ask AI (Llama 3.2 by Ollama). 
+        </h2>
+        <p className="ai-context">
+        AI answers are based on the selected time range: <strong>{timeRange}h</strong>.
+        </p>
+        <div className="ai-input-row">
+          <input
+            type="text"
+            value={question}
+            placeholder="Ask AI about CPU, anomalies, health, etc..."
+            onChange={(e) => setQuestion(e.target.value)}
+          />
+          <button 
+          className="ai-panel-btn rag-panel__action"
+          onClick={askAI} disabled={loading}>
+            {loading ? "🤖 Processing..." : "🤖 Ask AI"}
+          </button>
+        </div>
+        {answer && <div className="ai-answer">{answer}</div>}    
       </section>
 
       <section className="dashboard-panel chart-panel chart-panel--cpu" aria-labelledby="cpu-history-heading">
