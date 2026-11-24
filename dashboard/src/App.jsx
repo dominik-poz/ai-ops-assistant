@@ -81,6 +81,10 @@ export default function App() {
 
   // Fetch the AI response for a user query.
   async function askAI() {
+      if (!question.trim()) {
+        setAnswer("Please enter a question.");
+        return;
+      }
     try {
       setLoading(true);
 
@@ -95,9 +99,13 @@ export default function App() {
       setAnswer(response.data.answer);
     } catch (err) {
       console.error(err);
-      setAnswer("Unable to contact AI service.");
+          if (err.response?.status === 422) {
+              setAnswer("Invalid question.");
+          } else {
+              setAnswer("Unable to contact AI service.");
+          }
     } finally {
-      setLoading(false);
+          setLoading(false);
     }
   }
 
@@ -155,6 +163,11 @@ export default function App() {
       setRcaResult(response.data);
     } catch (err) {
       console.error(err);
+        setRcaResult({
+          analysis:
+          "Unable to generate root cause analysis.",
+          matched_incidents: [],
+        });
     } finally {
       setLoadingRca(false);
     }
@@ -173,7 +186,10 @@ export default function App() {
       setMetrics(metricsRes.data);
       setAnomalies(anomaliesCountRes.data);
     } catch (err) {
-      console.error(err);
+        console.error(err);
+        setHealth(null);
+        setMetrics(null);
+        setAnomalies(null);
     }
   }
 
@@ -189,14 +205,16 @@ export default function App() {
       setLatestAnomalies(latestAnomaliesRes.data);
       setOverview(overviewRes.data);
     } catch (err) {
-      console.error(err);
+        console.error(err);
+        setHistory([]);
+        setLatestAnomalies([]);
+        setOverview(null);
     }
   }
 
   // Initial data load and periodic refresh of live data.
   useEffect(() => {
     loadLiveData();
-    loadHistoricalData();
 
     const timer = setInterval(() => {
       loadLiveData();
@@ -387,8 +405,6 @@ export default function App() {
   const loadChartOptions = createChartOptions("Load");
 
   const periodAnomalies = overview?.anomalies_in_period || 0;
-  const anomalyDetectionRate =
-    history.length > 0 ? (periodAnomalies / history.length) * 100 : 0;
 
   return (
 
@@ -604,9 +620,9 @@ export default function App() {
             </article>
             <article className="rate-item rate-item--anomalies">
               <span className="rate-item__label">Anomaly detection</span>
-              <strong>{anomalyDetectionRate.toFixed(1)}%</strong>
+              <strong>{periodAnomalies}</strong>
               <small>
-                {periodAnomalies} / {history.length} records
+                out of {history.length} records
               </small>
             </article>
           </div>
@@ -632,7 +648,7 @@ export default function App() {
           />
           <button 
           className="ai-panel-btn rag-panel__action"
-          onClick={askAI} disabled={loading}>
+          onClick={askAI} disabled={loading || !question.trim()}>
             {loading ? "🤖 Processing..." : "🤖 Ask AI"}
           </button>
         </div>
