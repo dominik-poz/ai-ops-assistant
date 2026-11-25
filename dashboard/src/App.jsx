@@ -436,10 +436,25 @@ export default function App() {
         <h2 className="dashboard-panel__heading" id="project-heading">
           Project Overview
         </h2>
-        <div className="overview-grid"> <p>MES AI Ops Assistant is a personal AIOps platform 
-          that monitors infrastructure, detects anomalies, and helps investigate root causes 
-          before small issues become 3 AM surprises. Powered by FastAPI, React, and local LLMs 
-          via Ollama, it combines traditional monitoring with AI-assisted operational intelligence..</p> 
+        <div className="overview-grid">
+          <p>
+            MES AI Ops Assistant is a personal AIOps platform that
+            monitors infrastructure, detects anomalies, and helps
+            investigate root causes before small issues become 3 AM
+            surprises. Powered by FastAPI, React, and local LLMs via
+            Ollama, it combines traditional monitoring with AI-assisted
+            operational intelligence.
+          </p>
+
+          <div className="overview-tips">
+            <h3>🚀 Try it yourself</h3>
+            <p>Explore historical metrics, review detected anomalies, run Root Cause Analysis, and ask the AI assistant questions such as:</p>
+            <ul>
+              <li>How many anomalies were detected during the last 24 hours?</li>
+              <li>What was the maximum CPU usage?</li>
+              <li>Summarize system health for the selected period.</li>
+            </ul>
+          </div>
         </div>
       </section>
 
