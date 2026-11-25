@@ -35,6 +35,8 @@ import {
 
 import { Line } from "react-chartjs-2";
 
+import LiveIncidentFlow from "./components/AIOpsWorkflow";
+
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -500,6 +502,20 @@ export default function App() {
           <div className="metric-card__value">{anomalies?.anomalies || 0}</div>
           <div className="metric-card__caption">Detected anomalies</div>
         </article>
+      </section>
+
+      <section
+        className="dashboard-panel"
+        aria-labelledby="incident-flow-heading"
+      >
+        <h2
+          className="dashboard-panel__heading"
+          id="incident-flow-heading"
+        >
+          🚀 AI Ops Workflow
+        </h2>
+
+        <LiveIncidentFlow />
       </section>
 
       <section
