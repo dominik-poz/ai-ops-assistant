@@ -18,6 +18,9 @@ import psutil
 import time
 from datetime import datetime
 
+previous_sent = None
+previous_recv = None
+
 
 DB_FILE = "metrics.db"
 COLLECTION_INTERVAL = 60  # sekundy
@@ -25,8 +28,18 @@ COLLECTION_INTERVAL = 60  # sekundy
 
 def collect_metrics():
     """
-    Zbiera metryki systemowe VM
+    Collect system metrics including CPU, memory, load, disk usage,
+    process count, network I/O, and uptime. Returns a dictionary
+    containing the collected metrics.
     """
+
+    global previous_sent
+    global previous_recv
+
+    net_io = psutil.net_io_counters()
+
+    current_sent = net_io.bytes_sent
+    current_recv = net_io.bytes_recv
 
     cpu = psutil.cpu_percent(interval=1)
 
@@ -50,6 +63,23 @@ def collect_metrics():
         2
     )
 
+    if previous_sent is None:
+        tx_mb_per_min = 0
+        rx_mb_per_min = 0
+    else:
+        tx_mb_per_min = round(
+            (current_sent - previous_sent) / 1024 / 1024,
+            3
+        )
+
+        rx_mb_per_min = round(
+            (current_recv - previous_recv) / 1024 / 1024,
+            3
+        )
+
+    previous_sent = current_sent
+    previous_recv = current_recv
+
     uptime_seconds = time.time() - psutil.boot_time()
 
     uptime_hours = round(
@@ -70,6 +100,8 @@ def collect_metrics():
         "process_count": process_count,
         "net_sent_mb": net_sent_mb,
         "net_recv_mb": net_recv_mb,
+        "tx_mb_per_min": tx_mb_per_min,
+        "rx_mb_per_min": rx_mb_per_min,
         "uptime_hours": uptime_hours
     }
 
@@ -91,9 +123,11 @@ def save_metrics(metrics):
             process_count,
             net_sent_mb,
             net_recv_mb,
+            tx_mb_per_min,
+            rx_mb_per_min,
             uptime_hours
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             metrics["timestamp"],
@@ -104,6 +138,8 @@ def save_metrics(metrics):
             metrics["process_count"],
             metrics["net_sent_mb"],
             metrics["net_recv_mb"],
+            metrics["tx_mb_per_min"],
+            metrics["rx_mb_per_min"],
             metrics["uptime_hours"]
         )
     )
@@ -123,6 +159,8 @@ def print_metrics(metrics):
         f"PROC={metrics['process_count']} | "
         f"TX={metrics['net_sent_mb']}MB | "
         f"RX={metrics['net_recv_mb']}MB | "
+        f"TX_PER_MIN={metrics['tx_mb_per_min']}MB | "
+        f"RX_PER_MIN={metrics['rx_mb_per_min']}MB | "
         f"UPTIME={metrics['uptime_hours']}h"
     )
 

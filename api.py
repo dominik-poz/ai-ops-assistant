@@ -178,7 +178,13 @@ def get_statistics(cursor, hours=None):
                 MAX(memory) AS max_memory,
 
                 AVG(load) AS avg_load,
-                MAX(load) AS max_load
+                MAX(load) AS max_load,
+
+                AVG(tx_mb_per_min) AS avg_tx,
+                MAX(tx_mb_per_min) AS max_tx,
+
+                AVG(rx_mb_per_min) AS avg_rx,
+                MAX(rx_mb_per_min) AS max_rx
 
             FROM metrics
         """)
@@ -194,7 +200,13 @@ def get_statistics(cursor, hours=None):
                 MAX(memory) AS max_memory,
 
                 AVG(load) AS avg_load,
-                MAX(load) AS max_load
+                MAX(load) AS max_load,
+
+                AVG(tx_mb_per_min) AS avg_tx,
+                MAX(tx_mb_per_min) AS max_tx,
+
+                AVG(rx_mb_per_min) AS avg_rx,
+                MAX(rx_mb_per_min) AS max_rx
 
             FROM metrics
             WHERE timestamp >= datetime(
@@ -357,7 +369,9 @@ def health():
             "cpu": metric["cpu"],
             "memory": metric["memory"],
             "disk": metric["disk"],
-            "timestamp": metric["timestamp"]
+            "timestamp": metric["timestamp"],
+            "tx_mb_per_min": metric["tx_mb_per_min"],
+            "rx_mb_per_min": metric["rx_mb_per_min"],
         }
 
     return with_db_cursor(operation)
@@ -387,7 +401,9 @@ def overview(hours: int = Query(default=24, ge=1)):
             "disk": latest["disk"],
             "load": latest["load"],
             "timestamp": latest["timestamp"],
-            "anomalies_in_period": anomaly_count
+            "anomalies_in_period": anomaly_count,
+            "tx_mb_per_min": latest["tx_mb_per_min"],
+            "rx_mb_per_min": latest["rx_mb_per_min"],
         }
 
     return with_db_cursor(operation)
@@ -556,7 +572,9 @@ DATA:
     "cpu": {latest['cpu']},
     "memory": {latest['memory']},
     "disk": {latest['disk']},
-    "load": {latest['load']}
+    "load": {latest['load']},
+    "tx_mb_per_min": {latest['tx_mb_per_min']},
+    "rx_mb_per_min": {latest['rx_mb_per_min']}
   }},
   "summary": {{
     "avg_cpu": {stats['avg_cpu']:.2f},
@@ -565,7 +583,11 @@ DATA:
     "max_memory": {stats['max_memory']:.2f},
     "avg_load": {stats['avg_load']:.2f},
     "max_load": {stats['max_load']:.2f},
-    "anomalies": {anomaly_count}
+    "anomalies": {anomaly_count},
+    "avg_tx": {stats['avg_tx']:.3f},
+    "max_tx": {stats['max_tx']:.3f},
+    "avg_rx": {stats['avg_rx']:.3f},
+    "max_rx": {stats['max_rx']:.3f},
   }}
 }}
 
@@ -580,6 +602,9 @@ RULES:
 - If DATA says anomalies=306, answer with 306.
 - Keep the answer short.
 - Do not explain your reasoning.
+- You can answer questions about CPU, memory, disk, load, TX traffic and RX traffic.
+- TX means outgoing network traffic in MB/min.
+- RX means incoming network traffic in MB/min.
 """
 
         try:

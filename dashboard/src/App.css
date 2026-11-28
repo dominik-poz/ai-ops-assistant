@@ -443,15 +443,22 @@
 
 .overview-tips h3 {
   margin: 0 0 10px 0;
+  font-size: 15px;
+}
+
+.overview-tips p {
+  margin: 0 0 10px 0;
+  font-size: 15px;
 }
 
 .overview-tips ul {
-  margin: 0;
+  margin-top: 12px;
   padding-left: 20px;
 }
 
 .overview-tips li {
   margin-bottom: 6px;
+  font-size: 15px;
 }
 
 .ai-input-row {

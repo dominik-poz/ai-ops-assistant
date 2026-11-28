@@ -4,28 +4,23 @@ import "./AIOpsWorkflow.css";
 const STEPS = [
   {
     icon: "📊",
-    title: "Infrastructure Metrics",
-    description: "CPU • Memory • Disk • Load • Processes",
+    title: "Monitor System Health Metrics",
+    description: "Continuously collect infrastructure telemetry and operational signals",
   },
   {
     icon: "🚨",
-    title: "ML Anomaly Detection",
-    description: "Isolation Forest flagged unusual activity",
+    title: "Detect Issues Early",
+    description: "Machine learning identifies unusual behavior before it impacts users",
   },
   {
     icon: "🧠",
-    title: "Root Cause Analysis",
-    description: "Retrieval Augmented Generation (RAG) + SOP Search",
-  },
-  {
-    icon: "📚",
-    title: "AI Investigation",
-    description: "Llama 3.2 reasoning on logs and metrics",
+    title: "Understand the Root Cause",
+    description: "Use natural language to explore metrics, anomalies, and system behavior",
   },
   {
     icon: "✅",
-    title: "Recommendation",
-    description: "Restart affected service and monitor",
+    title: "Take Action Faster",
+    description: "Receive recommendations powered by RAG to reduce troubleshooting time or automatically resolve issues",
   },
 ];
 
