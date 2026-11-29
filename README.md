@@ -255,7 +255,6 @@ AI tools supported the development process, while all design decisions, implemen
 ## Future Improvements
 
 - Docker Compose deployment
-- HTTPS custom domain
 - Incident summary generation
 - Trend analysis
 - Alert notifications

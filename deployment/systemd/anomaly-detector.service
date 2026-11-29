@@ -1,0 +1,13 @@
+[Unit]
+Description=AI Ops Anomaly Detector
+After=network.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/ai-ops-assistant
+
+ExecStart=/home/ubuntu/ai-ops-assistant/venv/bin/python /home/ubuntu/ai-ops-assistant/detect_anomalies.py
+
+[Install]
+WantedBy=multi-user.target

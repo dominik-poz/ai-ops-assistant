@@ -5,10 +5,13 @@ __pycache__/
 
 # Environment
 .env
+.env.*
 
 # Database
 metrics.db
 *.db
+*.sqlite
+*.sqlite3
 
 # Logs
 *.log
@@ -27,5 +30,5 @@ Thumbs.db
 # ChromaDB
 chroma_db/
 
-# Others
-DEPLOYMENT.md
+# Models
+*.pkl
