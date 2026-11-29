@@ -410,7 +410,7 @@
   margin-top: 24px;
   padding: 22px;
   text-align: left;
-  background: #fff;
+  background: #ffffff;
   border: 1px solid #e8ebf1;
   border-radius: 16px;
   box-shadow: 0 6px 20px rgba(30, 52, 86, 0.06);
@@ -431,10 +431,47 @@
   font-size: 15px;
 }
 
+.overview-tips {
+  margin-top: 16px;
+  padding: 16px;
+
+  border-radius: 10px;
+
+  background: rgba(37, 99, 235, 0.08);
+  border-left: 4px solid #2563eb;
+}
+
+.overview-tips h3 {
+  margin: 0 0 10px 0;
+  font-size: 15px;
+}
+
+.overview-tips p {
+  margin: 0 0 10px 0;
+  font-size: 15px;
+}
+
+.overview-tips ul {
+  margin-top: 12px;
+  padding-left: 20px;
+}
+
+.overview-tips li {
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+
 .ai-input-row {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.ai-context {
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .ai-input-row input {

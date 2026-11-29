@@ -33,7 +33,9 @@ def load_data():
         memory,
         load,
         disk,
-        process_count
+        process_count,
+        tx_mb_per_min,
+        rx_mb_per_min
     FROM metrics
     WHERE timestamp >= datetime(
         'now',

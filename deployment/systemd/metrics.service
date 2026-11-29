@@ -1,0 +1,14 @@
+[Unit]
+Description=AI Ops Metrics Collector
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/ai-ops-assistant
+ExecStart=/home/ubuntu/ai-project/venv/bin/python /home/ubuntu/ai-ops-assistant/metrics_collector.py
+
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

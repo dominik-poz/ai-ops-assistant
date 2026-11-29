@@ -20,23 +20,6 @@ from datetime import datetime
 DB_FILE = "metrics.db"
 MODEL_FILE = "anomaly_model.pkl"
 
-def get_last_processed_metric_id():
-
-    conn = sqlite3.connect(DB_FILE)
-
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        SELECT MAX(metric_id)
-        FROM anomalies
-    """)
-
-    result = cursor.fetchone()[0]
-
-    conn.close()
-
-    return result or 0
-
 def load_metrics():
 
     conn = sqlite3.connect(DB_FILE)
@@ -49,7 +32,9 @@ def load_metrics():
         memory,
         load,
         disk,
-        process_count
+        process_count,
+        tx_mb_per_min,
+        rx_mb_per_min
     FROM metrics
     ORDER BY id DESC
     LIMIT 1000
@@ -60,6 +45,8 @@ def load_metrics():
     df = df.sort_values("id")
 
     df["process_count"] = df["process_count"].fillna(0)
+    df["tx_mb_per_min"] = df["tx_mb_per_min"].fillna(0)
+    df["rx_mb_per_min"] = df["rx_mb_per_min"].fillna(0)
 
     conn.close()
 
@@ -73,7 +60,7 @@ def find_anomalies(df):
         return pd.DataFrame()
 
     # Select the exact features the model was trained on
-    feature_cols = ["cpu", "memory", "load", "disk", "process_count"]
+    feature_cols = ["cpu", "memory", "load", "disk", "process_count", "tx_mb_per_min", "rx_mb_per_min"]
     features = df[feature_cols]
 
     # Note: If using a Pipeline, it will automatically handle StandardScaler().transform() here
@@ -92,20 +79,22 @@ def save_anomalies(anomalies):
 
     # Prepare data for bulk insertion
     db_data = anomalies[[
-        "id", "timestamp", "cpu", "memory", "load", "disk", "process_count", "score"
+        "id", "timestamp", "cpu", "memory", "load", "disk", "process_count", "tx_mb_per_min", "rx_mb_per_min", "score"
     ]].copy()
     
     # Enforce data types for SQLite compatibility
     db_data["id"] = db_data["id"].astype(int)
     db_data["process_count"] = db_data["process_count"].astype(int)
+    db_data["tx_mb_per_min"] = db_data["tx_mb_per_min"].astype(float)
+    db_data["rx_mb_per_min"] = db_data["rx_mb_per_min"].astype(float)
     db_data["score"] = db_data["score"].astype(float)
 
     # Use INSERT OR IGNORE for optimal bulk processing performance
     # REQUIREMENT: The 'metric_id' column in 'anomalies' table must have a UNIQUE constraint
     query = """
         INSERT OR IGNORE INTO anomalies 
-        (metric_id, timestamp, cpu, memory, load, disk, process_count, score)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        (metric_id, timestamp, cpu, memory, load, disk, process_count, tx_mb_per_min, rx_mb_per_min, score)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """
     
     # Execute batch insert operation
