@@ -495,11 +495,11 @@ export default function App() {
           <div className="metric-card__caption">Storage usage</div>
         </article>
         <article className="metric-card metric-card--alerts">
-          <div className="metric-card__label">GRAND TOTAL ALERTS</div>
-          <div className="metric-card__value">{anomalies?.anomalies || 0}</div>
+          <div className="metric-card__label">ALERTS IN SELECTED PERIOD</div>
+          <div className="metric-card__value">{periodAnomalies}</div>
           <div className="metric-card__caption">Detected anomalies</div>
         </article>
-        <article className="metric-card">
+        <article className="metric-card metric-card--RX">
         <div className="metric-card__label">
           NETWORK RX
         </div>
@@ -513,7 +513,7 @@ export default function App() {
           Incoming traffic
         </div>
       </article>
-              <article className="metric-card">
+              <article className="metric-card metric-card--TX">
         <div className="metric-card__label">
           NETWORK TX
         </div>

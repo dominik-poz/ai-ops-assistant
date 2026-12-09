@@ -372,6 +372,14 @@
   --metric-color: #ef4444;
 }
 
+.metric-card--RX {
+  --metric-color: rgb(68, 239, 182);
+}
+
+.metric-card--TX {
+  --metric-color: #3944df;
+}
+
 .metric-card__label {
   color: #778198;
   font-size: 12px;

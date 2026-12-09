@@ -67,7 +67,10 @@ def find_anomalies(df):
     df["prediction"] = model.predict(features)
     df["score"] = model.decision_function(features)
 
-    anomalies = df[df["prediction"] == -1].copy()
+    anomalies = df[
+        (df["prediction"] == -1) &
+        (df["score"] < -0.07)
+    ].copy()
     return anomalies
 
 def save_anomalies(anomalies):
