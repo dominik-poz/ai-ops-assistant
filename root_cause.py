@@ -252,7 +252,7 @@ Keep the response concise.
                 "num_predict": 120,
             },
         },
-        timeout=20,
+        timeout=45,
     )
 
     response.raise_for_status()
