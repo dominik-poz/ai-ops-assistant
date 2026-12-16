@@ -1,11 +1,11 @@
 # ==========================================================
 # MES AI Ops Assistant
-# File: metrics_collector.py
+# File: detect_anomalies.py
 #
 # Description:
-# Collects infrastructure and system resource metrics,
+# Detects anomalies in infrastructure and system resource metrics,
 # including CPU, memory, disk usage, and system load.
-# Metrics are stored in the database for monitoring,
+# Anomalies are stored in the database for further analysis,
 # visualization, and anomaly detection.
 #
 # Author: Dominik Dembicki
@@ -67,7 +67,10 @@ def find_anomalies(df):
     df["prediction"] = model.predict(features)
     df["score"] = model.decision_function(features)
 
-    anomalies = df[df["prediction"] == -1].copy()
+    anomalies = df[
+        (df["prediction"] == -1) &
+        (df["score"] < -0.03)
+    ].copy()
     return anomalies
 
 def save_anomalies(anomalies):
