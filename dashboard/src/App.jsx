@@ -1,5 +1,5 @@
 // ==========================================================
-// MES AI Ops Assistant
+// Industrial AI Ops Assistant
 // File: App.jsx
 //
 // Description:
@@ -410,7 +410,7 @@ export default function App() {
       <header className="dashboard-brand">
         <div className="dashboard-brand__copy">
           <h1 className="dashboard-brand__title">
-            MES AI Ops <span>Assistant</span>
+            Industrial AI Ops <span>Assistant</span>
           </h1>
           <p className="dashboard-brand__byline">
            -- by Dom --
@@ -424,7 +424,7 @@ export default function App() {
         </h2>
         <div className="overview-grid">
           <p>
-            <strong>MES AI Ops Assistant</strong> is a personal AIOps platform
+            <strong>Industrial AI Ops Assistant</strong> is a personal AIOps platform
             built as part of my software engineering portfolio to explore how AI
             can support modern MES & IT operations. The goal is to transform raw
             infrastructure telemetry into actionable insights, helping engineers
@@ -437,6 +437,14 @@ export default function App() {
               <div>🧠 RAG-based Root Cause Analysis</div>
               <div>🤖 Natural language AI assistant</div>
             </div>
+        </div>
+        <div className="overview-grid">
+          <p>
+        <strong>Disclaimer:</strong> This is an independent, personal portfolio
+        project developed for educational and demonstration purposes. It is not
+        affiliated with any employer and does not incorporate proprietary systems,
+        confidential information, or internal business processes.
+      </p>
         </div>
       </section>
 

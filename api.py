@@ -1,5 +1,5 @@
 # ==========================================================
-# MES AI Ops Assistant
+# Industrial AI Ops Assistant
 # File: api.py
 #
 # Description:
@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 # Header
 app = FastAPI(
-    title="MES AI Ops Assistant",
+    title="Industrial AI Ops Assistant",
     description="Infrastructure Monitoring and AI Operations API",
     version="1.0.0",
     docs_url=None,
@@ -282,7 +282,7 @@ def root():
     """Return basic API metadata."""
 
     return {
-        "application": "MES AI Ops Assistant",
+        "application": "Industrial AI Ops Assistant",
         "version": "1.0.0",
         "status": "running"
     }
