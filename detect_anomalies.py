@@ -1,5 +1,5 @@
 # ==========================================================
-# MES AI Ops Assistant
+# Industrial AI Ops Assistant
 # File: detect_anomalies.py
 #
 # Description:

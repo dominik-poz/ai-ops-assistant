@@ -1,10 +1,10 @@
 # DEPLOYMENT.md
 
-# MES AI Ops Assistant - Deployment Guide
+# Industrial AI Ops Assistant - Deployment Guide
 
 ## Overview
 
-This document describes the deployment and maintenance process for the MES AI Ops Assistant project.
+This document describes the deployment and maintenance process for the Industrial AI Ops Assistant project.
 
 Architecture:
 
@@ -332,6 +332,6 @@ metrics.db
 # Current Version
 
 ```text
-MES AI Ops Assistant v1.0.0
+Industrial AI Ops Assistant v1.0.0
 Author: Dominik Dembicki
 ```

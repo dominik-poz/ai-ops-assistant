@@ -1,5 +1,5 @@
 # ==========================================================
-# MES AI Ops Assistant
+# Industrial AI Ops Assistant
 # File: metrics_collector.py
 #
 # Description:

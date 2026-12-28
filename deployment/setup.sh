@@ -3,7 +3,7 @@
 set -e
 
 echo "========================================="
-echo "MES AI Ops Assistant Setup"
+echo "Industrial AI Ops Assistant Setup"
 echo "========================================="
 
 PROJECT_DIR="/home/ubuntu/ai-ops-assistant"

@@ -1,5 +1,5 @@
 [Unit]
-Description=MES AI Ops Assistant API
+Description=Industrial AI Ops Assistant API
 After=network.target
 
 [Service]

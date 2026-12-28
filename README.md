@@ -1,4 +1,4 @@
-# MES AI Ops Assistant
+# Industrial AI Ops Assistant
 
 Personal AIOps platform for infrastructure monitoring, anomaly detection, and AI-assisted Root Cause Analysis powered by local LLMs.
 
@@ -8,7 +8,7 @@ Personal AIOps platform for infrastructure monitoring, anomaly detection, and AI
 
 ## Overview
 
-MES AI Ops Assistant is a personal AIOps project designed to monitor infrastructure, detect anomalies, and assist operators with AI-powered analysis.
+Industrial AI Ops Assistant is a personal AIOps project designed to monitor infrastructure, detect anomalies, and assist operators with AI-powered analysis.
 
 The platform combines traditional monitoring techniques with Machine Learning anomaly detection and Retrieval-Augmented Generation (RAG) to provide operational insights and support Root Cause Analysis workflows.
 
