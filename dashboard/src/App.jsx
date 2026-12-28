@@ -438,6 +438,14 @@ export default function App() {
               <div>🤖 Natural language AI assistant</div>
             </div>
         </div>
+        <div className="overview-grid">
+          <p>
+        <strong>Disclaimer:</strong> This is an independent, personal portfolio
+        project developed for educational and demonstration purposes. It is not
+        affiliated with any employer and does not incorporate proprietary systems,
+        confidential information, or internal business processes.
+      </p>
+        </div>
       </section>
 
       <section

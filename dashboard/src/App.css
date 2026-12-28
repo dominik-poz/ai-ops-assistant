@@ -437,6 +437,7 @@
   display: grid;
   gap: 10px;
   font-size: 15px;
+  margin-bottom: 16px;
 }
 
 .overview-tips {
@@ -1157,6 +1158,7 @@
   margin-top: 10px;
   animation: pulse 1.5s infinite;
   }
+
 
   @keyframes pulse {
     0% {
