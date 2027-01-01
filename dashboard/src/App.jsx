@@ -426,7 +426,7 @@ export default function App() {
           <p>
             <strong>Industrial AI Ops Assistant</strong> is a personal AIOps platform
             built as part of my software engineering portfolio to explore how AI
-            can support modern MES & IT operations. The goal is to transform raw
+            can support modern infrastructure monitoring and IT operations. The goal is to transform raw
             infrastructure telemetry into actionable insights, helping engineers
             detect anomalies, investigate incidents, and understand system
             behavior faster or even resolve issues automatically.
