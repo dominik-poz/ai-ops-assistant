@@ -6,7 +6,6 @@
 # Provides utility functions for handling RAG (Retrieval-Augmented Generation) tasks,
 # including embedding generation for text data.
 #
-# Author: Dominik Dembicki
 # Version: 1.0.0
 # ==========================================================
 

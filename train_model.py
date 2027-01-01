@@ -7,7 +7,6 @@
 # infrastructure metrics stored in the application
 # database and saves the trained model for inference.
 #
-# Author: Dominik Dembicki
 # Version: 1.0.0
 # ==========================================================
 

@@ -9,7 +9,6 @@
 # database for monitoring, visualization, and anomaly
 # detection purposes.
 #
-# Author: Dominik Dembicki
 # Version: 1.0.0
 # ==========================================================
 

@@ -14,7 +14,6 @@
 // - Root Cause Analysis (RAG)
 // - Interactive historical metrics dashboards
 //
-// Author: Dominik Dembicki
 // Version: 1.0.0
 // ==========================================================
 
@@ -38,6 +37,9 @@ import { Line } from "react-chartjs-2";
 // Custom components for AI Ops workflow and AI question answering
 import LiveIncidentFlow from "./components/AIOpsWorkflow";
 import AskAI from "./components/AskAI";
+
+// Navigation component for routing between dashboard sections
+import Navigation from "./components/Navigation";
 
 ChartJS.register(
   CategoryScale,
@@ -417,6 +419,8 @@ export default function App() {
           </p>
         </div>
       </header>
+
+      <Navigation />
 
       <section className="dashboard-panel" aria-labelledby="project-heading">
         <h2 className="dashboard-panel__heading" id="project-heading">

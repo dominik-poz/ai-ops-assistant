@@ -5,7 +5,6 @@
 # Description:
 # Analyzes system metrics to determine probable root causes.
 #
-# Author: Dominik Dembicki
 # Version: 1.0.0
 # ==========================================================
 

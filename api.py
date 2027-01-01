@@ -7,7 +7,6 @@
 # metrics retrieval, anomaly detection, and AI-assisted
 # operational insights.
 #
-# Author: Dominik Dembicki
 # Version: 1.0.0
 # ==========================================================
 
@@ -22,6 +21,9 @@ from fastapi import HTTPException
 
 from pydantic import BaseModel, Field
 from root_cause import analyze
+
+# Import the retail router for ERP Retail Analytics endpoints
+from retail.routes import router as retail_router
 
 # Root Cause Analysis request model
 class RCARequest(BaseModel):
@@ -42,6 +44,9 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None
 )
+
+# Include the retail router for ERP Retail Analytics endpoints
+app.include_router(retail_router)
 
 # Middleware for CORS// limit access to specific origins
 app.add_middleware(

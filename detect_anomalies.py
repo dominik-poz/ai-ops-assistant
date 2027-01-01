@@ -8,7 +8,6 @@
 # Anomalies are stored in the database for further analysis,
 # visualization, and anomaly detection.
 #
-# Author: Dominik Dembicki
 # Version: 1.0.0
 # ==========================================================
 
@@ -69,7 +68,7 @@ def find_anomalies(df):
 
     anomalies = df[
         (df["prediction"] == -1) &
-        (df["score"] < -0.03)
+        (df["score"] < -0.05)
     ].copy()
     return anomalies
 

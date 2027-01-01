@@ -5,7 +5,6 @@
 # Description:
 # Builds embeddings for the knowledge base using the RAG utility functions.
 #
-# Author: Dominik Dembicki
 # Version: 1.0.0
 # ==========================================================
 
